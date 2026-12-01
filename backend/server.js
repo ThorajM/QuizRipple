@@ -25,7 +25,7 @@ const allowedOrigins = [
 ];
 
 // Remove any undefined origins
-const validOrigins = allowedOrigins.filter(origin => origin);
+const validOrigins = [...new Set(allowedOrigins.filter(Boolean).map(origin => origin.trim().replace(/\/$/, '')))];
 
 app.use(cors({
   origin: function (origin, callback) {
@@ -243,11 +243,12 @@ app.use((err, req, res, next) => {
 });
 
 // Graceful shutdown
-process.on('SIGINT', async () => {
+const shutdown = async () => {
   stopExamFinalizer?.();
   console.log('\n🔄 Shutting down gracefully...');
   
   try {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await mongoose.connection.close();
     console.log('✅ MongoDB connection closed');
     process.exit(0);
@@ -255,11 +256,13 @@ process.on('SIGINT', async () => {
     console.error('❌ Error during shutdown:', err);
     process.exit(1);
   }
-});
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${server.address().port}`);
   console.log(` Static files: ${path.join(__dirname, 'data')}`);
   console.log(` CORS origins: ${validOrigins.join(', ')}`);
   console.log(` Environment: ${process.env.NODE_ENV || 'development'}`);

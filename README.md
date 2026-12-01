@@ -6,7 +6,7 @@ SchoolSphere is a school-oriented React/Express/MongoDB application. The working
 
 ## Local setup
 
-Requirements: Node.js 20 or 22, npm, a running MongoDB server, and Gmail with an app password or a configured SMTP provider for account emails.
+Requirements: Node.js 22 LTS, npm, a running MongoDB server, and Gmail with an app password or a configured SMTP provider for account emails. Both package manifests pin the deployment runtime to Node 22.
 
 1. Copy `backend/.env.example` to `backend/.env` and set `MONGO_URI` and a strong random `JWT_SECRET`. Configure Gmail using `EMAIL_USER`/`EMAIL_PASS`, or SMTP as described below. Set `CLIENT_ORIGIN` to the frontend's origin.
 2. Copy `frontend/.env.example` to `frontend/.env`. Change `REACT_APP_API_URL` if the API is not at `http://localhost:5000`.
@@ -306,7 +306,7 @@ Notice regressions cover parent-only privacy, teacher publication limits, protec
 
 Account recovery regressions cover hidden persisted reset hashes, fresh-router recovery, expiry, concurrent/replayed consumption, send cooldowns, failed delivery cleanup, session-version revocation, authenticated/admin password edits and pending-link invalidation. Mail configuration tests make no external connections. UI regressions cover resend after cooldown, UTF-8 byte bounds, explicit password retry, renewed-session use, interrupted-request ambiguity and preventing authentication restoration after sign-out.
 
-The current changes were also manually browser-tested with a temporary school: administrator onboarding, account creation, school profile editing, parent verification, teacher publishing/assignment, student submission (75% weighted score), parent progress and sign-out. Mobile parent/landing pages were checked at 390px width. Temporary test records were removed afterward. The production frontend build passes with two existing hook-dependency warnings in the legacy profile component.
+The current changes were also manually browser-tested with a temporary school: administrator onboarding, account creation, school profile editing, parent verification, teacher publishing/assignment, student submission (75% weighted score), parent progress and sign-out. Mobile parent/landing pages were checked at 390px width. Temporary test records were removed afterward.
 
 Academic/attendance browser checks additionally covered year activation, class/section creation, real enrollment, teacher assignment, audit display, teacher register saving/reloading, and student/parent attendance reports. The parent attendance page fits a 390px viewport. CSV response contents and the browser's generated download blob/link were verified; the integrated browser did not expose a file-download completion event. The development seed was run twice in an isolated test database to verify idempotence and relationships, then its fixture records were removed.
 
@@ -330,7 +330,7 @@ Notice browser checks covered administrator publication of a parent-only notice 
 
 Password recovery browser checks persisted an identity-checked temporary reset hash, restarted the real API, completed the reset form, rejected replay/the old password/the old session and signed in with the new password. School-administrator and unlinked-parent account forms changed passwords and renewed their own sessions while rejecting previous sessions; signing out revoked the renewed parent session. Both forms and the reset page fit 390px. This did not test real mailbox delivery. Exact fixture school/accounts/revoked sessions were removed and original browser authentication restored.
 
-The latest verification passed 68 backend tests, all 51 frontend tests across sixteen files and the production frontend build. The build retains two pre-existing profile hook-dependency warnings. Entry/session tests cover incomplete login responses, role routing, workspace/child restoration, unavailable sections, stale child/search responses, transient outages, revoked/stale-session boundaries and sign-out interruption/retry/timeout. These checks cover the documented workflows, not the entire master specification.
+The latest verification passed 69 backend tests, all 52 frontend tests across seventeen files and the strict `CI=true` production frontend build on Node 22. The profile hook warnings that previously failed cloud CI builds are fixed without disabling lint or CI checks. A profile regression also prevents loading-state changes from triggering repeated statistics requests. A production-process smoke test uses an isolated disposable test database to verify platform port binding, database readiness, CORS and graceful SIGTERM shutdown. Entry/session tests cover incomplete login responses, role routing, workspace/child restoration, unavailable sections, stale child/search responses, transient outages, revoked/stale-session boundaries and sign-out interruption/retry/timeout. These checks cover the documented workflows, not the entire master specification.
 
 ## SchoolSphere demo accounts
 
@@ -353,6 +353,76 @@ Role destinations:
 - Super Admin: `/platform`
 - School Admin / Teacher / Student: `/school`
 - Parent: `/parent`
+
+## Deploying to Vercel and Render
+
+Deploy **only the frontend to Vercel** and **the API to a Render Node web service**, with a separate persistent MongoDB database such as Atlas. There is intentionally no root-level npm package. Commit and push the deployment changes to the branch connected to both providers before redeploying; local edits do not change a cloud deployment.
+
+### 1. Render: API
+
+For a new service, import the repository as a **Blueprint** using [`render.yaml`](./render.yaml). For an existing service, keep it and update its settings manually; merely adding a Blueprint file does not reconfigure an existing manually created service.
+
+| Render setting | Value |
+| --- | --- |
+| Service type / runtime | Web Service / Node |
+| Root Directory | `backend` |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+| `NODE_VERSION` | `22` |
+| `NODE_ENV` | `production` |
+| `MONGO_URI` | Your Atlas connection URI, including a database name |
+| `JWT_SECRET` | A strong random secret; the Blueprint generates one for a new service |
+| `CLIENT_ORIGIN` | Your actual HTTPS Vercel/custom frontend origin, such as `https://your-school.vercel.app` |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` |
+
+Let Render supply `PORT`; do not set it to the frontend port or run the API as a static site. The API binds to `0.0.0.0`, reports readiness only after MongoDB/index initialization, and handles Render's SIGTERM shutdown signal. Keep the existing `JWT_SECRET` stable when updating an existing service unless deliberately invalidating all sessions.
+
+`MONGO_URI` must point to a database reachable from Render, **not** `localhost`, `127.0.0.1` or the Docker-only hostname `mongo`. In Atlas, create a database user, URL-encode password characters in its URI and permit your Render service's outbound IP addresses in Atlas Network Access. Give the user the application's database/index-management permissions. A paused cluster, wrong database credentials or blocked network access will prevent readiness; do not bypass the health check to conceal it.
+
+Configure Gmail or generic SMTP as described under **Email configuration**, using dashboard environment variables, never Git-tracked secrets. Production registration requires working email verification.
+
+**Render Free caveat:** the Blueprint's `free` plan is for preview/testing, not a production school. Free services sleep after inactivity, delaying requests and the in-process examination finalizer. Render also blocks outbound SMTP on ports 25, 465 and 587 for Free services. Use a provider-supported permitted SMTP port (for example 2525) or an appropriate paid service for supported SMTP delivery; do not disable mandatory production verification. Gmail's normal SMTP settings will not work on Render Free. See [Render's current limitations](https://render.com/docs/free).
+
+After deployment, open `https://YOUR-API.onrender.com/api/health`. It must return HTTP 200 with `"mongodb":"Connected"` before testing the frontend.
+
+### 2. Vercel: frontend
+
+In the Vercel project's **Settings > Build and Deployment**, configure:
+
+| Vercel setting | Value |
+| --- | --- |
+| Root Directory | `frontend` |
+| Framework Preset | Create React App |
+| Node.js Version | 22.x |
+| Install Command | `npm ci` |
+| Build Command | `npm run build` |
+| Output Directory | `build` |
+| Environment variable | `REACT_APP_API_URL=https://YOUR-API.onrender.com` |
+
+Use your real API URL **without** `/api` or a trailing slash. The variable is a public API address, not a secret; never put MongoDB credentials or `JWT_SECRET` in a `REACT_APP_*` variable. Set it for the intended Production/Preview environments, then redeploy: CRA embeds it at build time, so changing a dashboard value does not update an already-built site.
+
+[`frontend/vercel.json`](./frontend/vercel.json) supplies build settings and SPA rewrites, including direct refreshes on `/school`, `/parent`, verification links and receipt pages. Set Root Directory to `frontend` so Vercel finds that configuration; do not leave stale project overrides pointing to the repository root, `dist`, a Next.js build or an old command such as `CI=false npm run build`.
+
+The backend's `CLIENT_ORIGIN` must match the browser's actual frontend origin. Arbitrary Vercel preview URLs are not automatically authorized. Validate your stable production/custom domain first; Vercel deployment protection can also block public access independently of the app.
+
+### 3. Redeploy and diagnose
+
+1. Deploy the API and confirm its health response.
+2. Set the resulting API URL in Vercel, then redeploy the frontend.
+3. Open the public frontend, sign in, navigate to a workspace and refresh its URL. In browser Network tools, API requests must go to Render, not to the visitor's `localhost:5000`.
+
+| Failure | Check |
+| --- | --- |
+| `ENOENT ... package.json` or missing build output | Correct each provider's Root Directory and use the commands above. |
+| `Treating warnings as errors ... CI=true` | Deploy the commit with the hook fixes; `CI=true npm run build` now succeeds. Do not suppress the check. |
+| `Cannot find ... index.js` | Render must run `npm start` in `backend`, which starts `server.js`. |
+| Missing `JWT_SECRET` / `MONGO_URI` | Add real Render environment values, then redeploy. Example files are not loaded automatically in the cloud. |
+| MongoDB selection/authentication/index error, HTTP 503 health | Check Atlas credentials, permissions, cluster availability and allowed outbound IPs in Render's runtime logs. |
+| UI loads but login/API fails | Check the built `REACT_APP_API_URL`, exact `CLIENT_ORIGIN`, backend health and Free-service cold starts. |
+| New account saved but verification email fails | Check the SMTP provider/credentials/port and Render plan restrictions; resend verification rather than creating duplicate accounts. |
+
+Local checks use Node 22 and include `npm ci --dry-run` lockfile checks (not fresh installs), the strict CI build, the application tests and a real production-mode API startup/shutdown smoke test. They do **not** prove that your provider accounts, current dashboard settings, Atlas allowlist or external mail delivery are configured. If deployment still fails, inspect the **first error** in Vercel Build Logs or Render's Build/Runtime Logs; redact credentials and reset/verification links before sharing logs.
 
 ## Docker run
 

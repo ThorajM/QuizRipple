@@ -8,6 +8,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
   const fileInputRef = useRef(null);
   const deleteModalRef = useRef(null);
   const isMountedRef = useRef(true);
+  const statsLoadingRef = useRef(false);
   
   // State management - SIMPLIFIED
   const [user, setUser] = useState(null);
@@ -298,12 +299,13 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       return;
     }
 
-    if (statsLoading && !forceRefresh) {
+    if (statsLoadingRef.current && !forceRefresh) {
       console.log('⏳ Already loading stats, skipping...');
       return;
     }
 
     console.log('🔄 Loading quiz results for user:', userId);
+    statsLoadingRef.current = true;
     setStatsLoading(true);
     setStatsError(null);
 
@@ -371,9 +373,10 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       console.error('❌ Error loading quiz results:', error);
       setStatsError(error.message || 'Failed to load quiz statistics');
     } finally {
+      statsLoadingRef.current = false;
       setStatsLoading(false);
     }
-  }, [user, API_BASE_URL, getAuthHeaders, navigate, statsLoading]);
+  }, [user, API_BASE_URL, getAuthHeaders, navigate]);
 
   // FIXED: Simplified refresh function
   const refreshStats = useCallback(() => {
@@ -382,6 +385,17 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       loadQuizResults(true);
     }
   }, [user, loadQuizResults]);
+
+  const loadUserPreferences = useCallback(() => {
+    try {
+      const savedPrefs = localStorage.getItem('userPreferences');
+      if (savedPrefs) {
+        setPreferences(prev => ({ ...prev, ...JSON.parse(savedPrefs) }));
+      }
+    } catch (error) {
+      console.warn('⚠️ Could not load preferences:', error);
+    }
+  }, []);
 
   // FIXED: Load user data
   const loadUserData = useCallback(async () => {
@@ -422,19 +436,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
     } finally {
       setLoading(false);
     }
-  }, [navigate, onError]);
-
-  // Load user preferences
-  const loadUserPreferences = useCallback(() => {
-    try {
-      const savedPrefs = localStorage.getItem('userPreferences');
-      if (savedPrefs) {
-        setPreferences(prev => ({ ...prev, ...JSON.parse(savedPrefs) }));
-      }
-    } catch (error) {
-      console.warn('⚠️ Could not load preferences:', error);
-    }
-  }, []);
+  }, [navigate, onError, loadUserPreferences]);
 
   // FIXED: Mount effect - runs once
   useEffect(() => {
@@ -459,7 +461,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       
       return () => clearTimeout(timer);
     }
-  }, [user?.id, user?._id, loadQuizResults]);
+  }, [user, loadQuizResults]);
 
   // Debug effect to monitor state changes
   useEffect(() => {
