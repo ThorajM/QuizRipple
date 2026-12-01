@@ -1,0 +1,256 @@
+.ss-recovery {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  min-height: 100vh;
+  background: #fffefa;
+}
+
+.ss-recovery-story {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 40px 55px 25px;
+  overflow: hidden;
+  background: #e8eddf;
+}
+
+.ss-recovery-story .campus-art {
+  max-width: 470px;
+  width: 100%;
+  margin: auto;
+  align-self: center;
+}
+
+.ss-recovery-copy {
+  margin: 70px 0 0;
+}
+
+.ss-recovery-copy h1 {
+  max-width: 620px;
+  margin: 18px 0 14px;
+  color: #193f31;
+  font-size: clamp(48px, 5vw, 74px);
+  font-weight: 520;
+  line-height: 1.03;
+  letter-spacing: -3px;
+}
+
+.ss-recovery-copy h1 em {
+  color: #6b8056;
+  font-style: normal;
+}
+
+.ss-recovery-copy p {
+  max-width: 440px;
+  color: #637167;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.ss-recovery-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 38px 55px 24px;
+}
+
+.ss-recovery-form-wrap {
+  width: 100%;
+  max-width: 430px;
+  margin: auto;
+  padding-block: 48px;
+}
+
+.ss-recovery-kicker {
+  color: #768762;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.8px;
+}
+
+.ss-recovery-form-wrap h2 {
+  margin: 15px 0 8px;
+  color: #193f31;
+  font-size: 40px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: -1.7px;
+}
+
+.ss-recovery-description {
+  margin: 0 0 28px;
+  color: #637167;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.ss-recovery-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ss-recovery-form label {
+  color: #193f31;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ss-recovery-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #d6dacd;
+  border-radius: 6px;
+  background: #fffefa;
+  color: #193f31;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 15px 14px;
+}
+
+.ss-recovery-form input:focus {
+  border-color: #637b50;
+  outline: 3px solid rgba(99, 123, 80, .12);
+  outline-offset: 0;
+}
+
+.ss-recovery-password {
+  position: relative;
+}
+
+.ss-recovery-password input {
+  padding-right: 66px;
+}
+
+.ss-recovery-password button {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  bottom: 5px;
+  border: 0;
+  background: transparent;
+  color: #637167;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 8px 10px;
+}
+
+.ss-recovery-form .ss-button {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.ss-recovery-message,
+.ss-recovery-error {
+  margin: 0 0 18px;
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.ss-recovery-message {
+  border: 1px solid #bfd1b2;
+  background: #eff4e9;
+  color: #3e5f43;
+}
+
+.ss-recovery-error {
+  border: 1px solid #d7b6a8;
+  background: #fff1e9;
+  color: #87391f;
+}
+
+.ss-recovery-strength {
+  height: 4px;
+  margin: 2px 0 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e4e7dc;
+}
+
+.ss-recovery-strength span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #6b8056;
+  transition: width .2s ease;
+}
+
+.ss-recovery-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #dcdfd4;
+  margin-top: 24px;
+  padding-top: 20px;
+  color: #637167;
+  font-size: 12px;
+}
+
+.ss-recovery-actions button,
+.ss-recovery-actions a {
+  border: 0;
+  background: transparent;
+  color: #193f31;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ss-recovery-actions button:disabled {
+  color: #9ba298;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.ss-recovery-foot {
+  display: flex;
+  justify-content: space-between;
+  color: #637167;
+  font-size: 10px;
+}
+
+.ss-recovery-main > .ss-auth-back {
+  align-self: flex-end;
+}
+
+@media (max-width: 700px) {
+  .ss-recovery {
+    grid-template-columns: 1fr;
+  }
+  .ss-recovery-story {
+    min-height: 84px;
+    height: 84px;
+    padding: 22px 24px;
+  }
+  .ss-recovery-story-copy,
+  .ss-recovery-story .campus-art {
+    display: none;
+  }
+  .ss-recovery-main {
+    min-height: calc(100svh - 84px);
+    padding: 22px 24px;
+  }
+  .ss-recovery-main > .ss-auth-back {
+    align-self: flex-start;
+  }
+  .ss-recovery-form-wrap {
+    max-width: 420px;
+    padding-block: 35px;
+  }
+  .ss-recovery-form-wrap h2 {
+    font-size: 36px;
+  }
+  .ss-recovery-foot {
+    flex-wrap: wrap;
+  }
+}

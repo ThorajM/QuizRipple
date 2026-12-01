@@ -1,0 +1,269 @@
+.terms-container,
+.privacy-container {
+  min-height: 100vh;
+  background: #f7f8f2;
+  color: #193f31;
+}
+
+.terms-header,
+.privacy-header {
+  background: #e8eddf;
+  border-bottom: 1px solid #d6dacd;
+  color: #193f31;
+}
+
+.terms-header .header-content,
+.privacy-header .header-content {
+  max-width: 1180px;
+  width: calc(100% - 48px);
+  min-height: 170px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36px;
+}
+
+.terms-header .brand-section,
+.privacy-header .brand-section {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 420px;
+}
+
+.terms-header .brand-icon,
+.privacy-header .brand-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #193f31;
+  color: #fffefa;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.terms-header h1,
+.privacy-header h1 {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 64px);
+  line-height: 1;
+  letter-spacing: -2.5px;
+  color: #193f31;
+}
+
+.terms-header .brand-tagline,
+.privacy-header .brand-tagline {
+  display: none;
+}
+
+.terms-header .header-info,
+.privacy-header .header-info {
+  max-width: 570px;
+  color: #637167;
+  line-height: 1.7;
+}
+
+.terms-header .last-updated,
+.privacy-header .last-updated {
+  margin-bottom: 8px;
+  color: #768762;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+
+.terms-content,
+.privacy-content {
+  max-width: 1180px;
+  width: calc(100% - 48px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 760px);
+  justify-content: space-between;
+  gap: 48px;
+  padding: 54px 0 90px;
+}
+
+.terms-content .table-of-contents,
+.privacy-content .table-of-contents {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  border: 1px solid #dce0d3;
+  border-radius: 12px;
+  background: #fffefa;
+  padding: 18px;
+}
+
+.terms-content .table-of-contents h3,
+.privacy-content .table-of-contents h3 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: #637167;
+}
+
+.terms-content .table-of-contents ul,
+.privacy-content .table-of-contents ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.terms-content .table-of-contents button,
+.privacy-content .table-of-contents button {
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #637167;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  padding: 9px 8px;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+}
+
+.terms-content .table-of-contents button.active,
+.privacy-content .table-of-contents button.active,
+.terms-content .table-of-contents button:hover,
+.privacy-content .table-of-contents button:hover {
+  background: #edf2e7;
+  color: #193f31;
+}
+
+.terms-content .section-number,
+.privacy-content .section-number {
+  color: #91a17f;
+  font-weight: 800;
+}
+
+.terms-sections,
+.privacy-sections {
+  min-width: 0;
+}
+
+.terms-section,
+.privacy-section {
+  scroll-margin-top: 24px;
+  margin-bottom: 28px;
+  border: 1px solid #dce0d3;
+  border-radius: 12px;
+  background: #fffefa;
+  padding: 32px 38px;
+}
+
+.terms-section h2,
+.privacy-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: #193f31;
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+
+.terms-section h3,
+.privacy-section h3,
+.terms-section h4,
+.privacy-section h4 {
+  color: #193f31;
+}
+
+.terms-section p,
+.privacy-section p,
+.terms-section li,
+.privacy-section li {
+  color: #637167;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.highlight-box,
+.privacy-principles {
+  border: 1px solid #dce0d3;
+  border-radius: 8px;
+  background: #eff4e9;
+  margin-top: 18px;
+  padding: 16px;
+}
+
+.terms-section .section-icon,
+.privacy-section .section-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8eddf;
+  color: #637b50;
+  flex: 0 0 auto;
+}
+
+.toc-actions,
+.terms-header .header-actions,
+.privacy-header .header-actions {
+  margin-top: 12px;
+  border-top: 1px solid #dce0d3;
+  padding-top: 12px;
+}
+
+.scroll-top-btn,
+.terms-header button,
+.privacy-header button {
+  border: 0;
+  background: transparent;
+  color: #193f31;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .terms-header .header-content,
+  .privacy-header .header-content {
+    width: calc(100% - 32px);
+    min-height: 150px;
+  }
+  .terms-header .header-info,
+  .privacy-header .header-info {
+    display: none;
+  }
+  .terms-content,
+  .privacy-content {
+    width: calc(100% - 32px);
+    grid-template-columns: 1fr;
+    padding-top: 28px;
+  }
+  .terms-content .table-of-contents,
+  .privacy-content .table-of-contents {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .terms-header .header-content,
+  .privacy-header .header-content {
+    width: calc(100% - 32px);
+    min-height: 120px;
+  }
+  .terms-header h1,
+  .privacy-header h1 {
+    font-size: 38px;
+  }
+  .terms-section,
+  .privacy-section {
+    padding: 24px 20px;
+  }
+  .terms-section h2,
+  .privacy-section h2 {
+    font-size: 22px;
+  }
+}

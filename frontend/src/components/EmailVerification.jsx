@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { API } from '../schoolApi';
-import '../styles/SchoolPortal.css';
+import { SchoolIllustration, SchoolMark } from './SchoolSphereLanding';
+import '../styles/SignIn.css';
+import '../styles/RecoveryAuth.css';
 
 function VerificationForm({ token }) {
   const [email, setEmail] = useState('');
@@ -37,27 +39,42 @@ function VerificationForm({ token }) {
         : failure.message);
     } finally { setBusy(false); }
   };
-  return <main className="school-onboarding">
-    <section className="school-card">
-      <h1>Verify your SchoolSphere email</h1>
-      <p>Verification confirms your mailbox only. It never approves school membership, changes a role or signs you in automatically.</p>
-      {!validToken && <p className="school-message error" role="alert">This verification link has an invalid format. Request a new link below.</p>}
-      {error && <p className="school-message error" role="alert">{error}</p>}
-      {message && <p className="school-message" role="status">{message}</p>}
-      <form className="school-form" onSubmit={submit}>
+  return <main className="ss-recovery">
+    <section className="ss-recovery-story">
+      <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere.</Link>
+      <div className="ss-recovery-copy">
+        <p className="ss-auth-tag">ACCOUNT VERIFICATION</p>
+        <h1>Confirm your<br /><em>school email.</em></h1>
+        <p>Verification confirms your mailbox only. It never changes your role or approves school membership automatically.</p>
+      </div>
+      <SchoolIllustration />
+    </section>
+    <section className="ss-recovery-main">
+      <Link to="/signin" className="ss-auth-back"><span aria-hidden="true">←</span> Back to sign in</Link>
+      <div className="ss-recovery-form-wrap">
+        <span className="ss-recovery-kicker">EMAIL SECURITY</span>
+        <h2>{token ? 'Verify email.' : 'Request verification.'}</h2>
+        <p className="ss-recovery-description">Links expire after 24 hours. Requesting a new link invalidates the previous one.</p>
+        {!validToken && <p className="ss-recovery-error" role="alert">This verification link has an invalid format. Request a new link below.</p>}
+        {error && <p className="ss-recovery-error" role="alert">{error}</p>}
+        {message && <p className="ss-recovery-message" role="status">{message}</p>}
+        <form className="ss-recovery-form" onSubmit={submit}>
         {!token && <>
-          <label htmlFor="verification-email">Account email</label>
+          <label htmlFor="verification-email">Account Email</label>
           <input id="verification-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
-          <label htmlFor="verification-password">Account password</label>
+          <label htmlFor="verification-password">Account Password</label>
           <input id="verification-password" type="password" autoComplete="current-password" required maxLength={4096} value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
-          <p>Use your existing account password, including a temporary password supplied by your administrator. Links expire after 24 hours; requesting a new link invalidates the previous one.</p>
         </>}
-        <button className="school-primary" disabled={busy || cooldown > 0 || !validToken || (Boolean(token) && Boolean(message))}>
-          {busy ? 'Please wait...' : cooldown ? `Request another link in ${cooldown}s` : token ? 'Verify email address' : 'Send verification link'}
+        <button className="ss-button ss-button-dark" disabled={busy || cooldown > 0 || !validToken || (Boolean(token) && Boolean(message))}>
+          {busy ? 'Please wait...' : cooldown ? `Request another link in ${cooldown}s` : token ? 'Verify Email Address' : 'Send Verification Link'}<span aria-hidden="true">↗</span>
         </button>
-      </form>
-      {token && <p><Link to="/verify-email">Request another verification link</Link></p>}
-      <p><Link to="/signin">Sign in</Link> | <Link to="/school">Create or join a school</Link></p>
+        </form>
+        <div className="ss-recovery-actions">
+          {token && <Link to="/verify-email">Request another link</Link>}
+          <Link to="/school">Create or join a school</Link>
+        </div>
+      </div>
+      <footer className="ss-recovery-foot"><span>Made for your school community.</span><span>Verification never signs you in automatically.</span></footer>
     </section>
   </main>;
 }

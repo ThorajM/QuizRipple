@@ -6,7 +6,8 @@ import ResetPassword from './ResetPassword';
 
 jest.mock('react-router-dom', () => ({
   useNavigate: () => jest.fn(),
-  useParams: () => ({ token: 'a'.repeat(64) })
+  useParams: () => ({ token: 'a'.repeat(64) }),
+  Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>
 }), { virtual: true });
 
 const originalFetch = global.fetch;

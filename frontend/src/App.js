@@ -20,6 +20,7 @@ import SchoolSignOut, { beginSignOut } from './components/SchoolSignOut';
 
 // Import styles
 import './styles/common.css';
+import './styles/LegalTheme.css';
 
 // Enhanced Protected Route Component with token verification
 const ProtectedRoute = SessionGate;

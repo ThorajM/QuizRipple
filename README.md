@@ -418,6 +418,7 @@ The backend's `CLIENT_ORIGIN` must match the browser's actual frontend origin. A
 | `Treating warnings as errors ... CI=true` | Deploy the commit with the hook fixes; `CI=true npm run build` now succeeds. Do not suppress the check. |
 | `Cannot find ... index.js` | Render must run `npm start` in `backend`, which starts `server.js`. |
 | Missing `JWT_SECRET` / `MONGO_URI` | Add real Render environment values, then redeploy. Example files are not loaded automatically in the cloud. |
+| `querySrv ENOTFOUND _mongodb._tcp...` | The configured Atlas hostname has no resolvable SRV record. In Atlas, confirm the cluster exists and is available, then use **Connect > Drivers** to copy its exact connection string. Replace Render's `MONGO_URI`, fill in the database user's credentials and database name, save and redeploy. Do not guess the cluster hostname. If only one network fails to resolve the exact Atlas hostname, investigate that network's DNS resolver. IP allowlisting and password changes do not repair a nonexistent DNS record. |
 | MongoDB selection/authentication/index error, HTTP 503 health | Check Atlas credentials, permissions, cluster availability and allowed outbound IPs in Render's runtime logs. |
 | UI loads but login/API fails | Check the built `REACT_APP_API_URL`, exact `CLIENT_ORIGIN`, backend health and Free-service cold starts. |
 | New account saved but verification email fails | Check the SMTP provider/credentials/port and Render plan restrictions; resend verification rather than creating duplicate accounts. |
