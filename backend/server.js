@@ -4,8 +4,13 @@ const cors = require('cors');
 const path = require('path');
 
 require('dotenv').config();
+if (!process.env.JWT_SECRET || !process.env.MONGO_URI) {
+  throw new Error('JWT_SECRET and MONGO_URI must be configured before starting SchoolSphere');
+}
 
 const app = express();
+let databaseReady = false;
+let stopExamFinalizer;
 
 // Enhanced CORS configuration for Vercel + Render
 const allowedOrigins = [
@@ -14,7 +19,9 @@ const allowedOrigins = [
   'https://quiz-ripple-git-main-thoraj-ms-projects.vercel.app',
   'https://quiz-ripple-ec9772emk-thoraj-ms-projects.vercel.app/',
   'http://localhost:3000',
-  'http://localhost:3001'
+  'http://localhost:3001',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001'
 ];
 
 // Remove any undefined origins
@@ -57,8 +64,10 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Request logging middleware
+const redactedAuthPath = value => value.replace(/^\/api\/auth\/(reset-password|verify-email)\/[^/]*/i, '/api/auth/$1/[redacted]');
 app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.path} - Origin: ${req.headers.origin || 'No origin'}`);
+  const loggedPath = redactedAuthPath(req.path);
+  console.log(`${new Date().toISOString()} - ${req.method} ${loggedPath} - Origin: ${req.headers.origin || 'No origin'}`);
   next();
 });
 
@@ -83,6 +92,15 @@ const connectDB = async () => {
       minPoolSize: 5,
       maxIdleTimeMS: 30000,
     });
+    await require('./migrateAcademicIndexes')();
+    const { Vehicle, Certificate } = require('./models/SchoolModules');
+    const { FinanceCategory, FeePlan, FeeInvoice } = require('./models/Finance');
+    const { ExamPaper, ExamSitting } = require('./models/Exams');
+    const AnnouncementRead = require('./models/AnnouncementRead');
+    const User = require('./models/User');
+    await Promise.all([Vehicle.init(), Certificate.init(), FinanceCategory.init(), FeePlan.init(), FeeInvoice.init(), ExamPaper.init(), ExamSitting.init(), AnnouncementRead.init(), User.init()]);
+    databaseReady = true;
+    stopExamFinalizer = require('./examService').startExamFinalizer();
     
     console.log('✅ MongoDB connected:', conn.connection.host);
   } catch (error) {
@@ -104,19 +122,15 @@ mongoose.connection.on('disconnected', () => {
 });
 
 // Routes with error handling
-try {
-  app.use('/api/auth', require('./routes/auth'));
-  console.log('✅ Auth routes loaded');
-} catch (err) {
-  console.warn('⚠️ Auth routes not found:', err.message);
-}
+app.use('/api', (req, res, next) => {
+  if (req.path !== '/health' && (!databaseReady || mongoose.connection.readyState !== 1)) {
+    return res.status(503).json({ success: false, message: 'School database is not ready. Please retry shortly.' });
+  }
+  next();
+});
+app.use('/api/auth', require('./routes/auth'));
 
-try {
-  app.use('/api/user', require('./routes/profile'));
-  console.log('✅ Profile routes loaded');
-} catch (err) {
-  console.warn('⚠️ Profile routes not found:', err.message);
-}
+app.use('/api/user', require('./routes/profile'));
 
 try {
   app.use('/api/quiz-results', require('./routes/quizResults'));
@@ -132,10 +146,25 @@ try {
   console.warn('⚠️ Collection routes not found:', err.message);
 }
 
+app.use('/api/school', require('./routes/school'));
+app.use('/api/platform', require('./routes/platform'));
+app.use('/api/modules', require('./routes/modules'));
+app.use('/api/academics', require('./routes/academics'));
+app.use('/api/attendance', require('./routes/attendance'));
+app.use('/api/learning', require('./routes/learning'));
+app.use('/api/timetable', require('./routes/timetable'));
+app.use('/api/library', require('./routes/library'));
+app.use('/api/transport', require('./routes/transport'));
+app.use('/api/certificates', require('./routes/certificates'));
+app.use('/api/finance', require('./routes/finance'));
+app.use('/api/exams', require('./routes/exams'));
+app.use('/api/communications', require('./routes/communications'));
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
+  const connected = databaseReady && mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({
+    status: connected ? 'OK' : 'UNAVAILABLE',
     message: 'Server is running',
     timestamp: new Date().toISOString(),
     mongodb: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
@@ -180,7 +209,7 @@ app.use((err, req, res, next) => {
   console.error('Error occurred:', {
     message: err.message,
     stack: err.stack,
-    url: req.url,
+    url: redactedAuthPath(req.path),
     method: req.method,
     timestamp: new Date().toISOString()
   });
@@ -215,6 +244,7 @@ app.use((err, req, res, next) => {
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
+  stopExamFinalizer?.();
   console.log('\n🔄 Shutting down gracefully...');
   
   try {

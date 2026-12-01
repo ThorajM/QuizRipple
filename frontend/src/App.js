@@ -1,103 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 // Import all your components
-import Landing from './components/Landing';
+import SchoolSphereLanding from './components/SchoolSphereLanding';
 import SignIn from './components/SignIn';
-import SignUp from './components/SignUp';
-import Dashboard from './components/Dashboard';
-import Quiz from './components/Quiz';
-import QuizDisplay from './components/QuizDisplay';
-import Results from './components/Results';
-import AllResults from './components/AllResults'; // NEW: Import AllResults component
 import Profile from './components/Profile';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
+import EmailVerification from './components/EmailVerification';
 import Terms from './components/Terms';
 import Privacy from './components/Privacy';
+import SchoolPortal from './components/SchoolPortal';
+import PlatformPortal from './components/PlatformPortal';
+import ParentPortal from './components/ParentPortal';
+import CertificatePage from './components/CertificatePage';
+import FeeReceiptPage from './components/FeeReceiptPage';
+import SessionGate from './components/SessionGate';
+import SchoolSignOut, { beginSignOut } from './components/SchoolSignOut';
 
 // Import styles
 import './styles/common.css';
 
-// API configuration
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-
 // Enhanced Protected Route Component with token verification
-const ProtectedRoute = ({ children }) => {
-  const [isChecking, setIsChecking] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const token = localStorage.getItem('authToken');
-        const user = localStorage.getItem('user');
-        
-        if (!token || !user) {
-          setIsAuthenticated(false);
-          setIsChecking(false);
-          return;
-        }
-
-        // Verify token with backend (optional - falls back to local check)
-        try {
-          const response = await fetch(`${API_BASE_URL}/api/user/verify-token`, {
-            method: 'GET',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            }
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            setIsAuthenticated(data.valid || true);
-            
-            // Update user data if backend provided newer info
-            if (data.user) {
-              localStorage.setItem('user', JSON.stringify(data.user));
-            }
-          } else {
-            // Token is invalid, clear auth data
-            localStorage.removeItem('authToken');
-            localStorage.removeItem('user');
-            setIsAuthenticated(false);
-          }
-        } catch (apiError) {
-          // If API is unavailable, allow offline mode with stored data
-          console.warn('Token verification failed, using offline mode:', apiError);
-          setIsAuthenticated(true);
-        }
-      } catch (error) {
-        console.error('Auth check error:', error);
-        setIsAuthenticated(false);
-      } finally {
-        setIsChecking(false);
-      }
-    };
-
-    checkAuth();
-  }, []);
-
-  if (isChecking) {
-    return (
-      <div className="auth-loading">
-        <div className="loading-content">
-          <div className="loading-spinner"></div>
-          <h3>Verifying authentication...</h3>
-          <p>Please wait while we check your credentials</p>
-        </div>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? children : <Navigate to="/signin" replace />;
-};
+const ProtectedRoute = SessionGate;
 
 // Enhanced Public Route Component
 const PublicRoute = ({ children, redirectTo = "/" }) => {
   const [isChecking, setIsChecking] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [workspace, setWorkspace] = useState('/school');
 
   useEffect(() => {
     const checkAuth = () => {
@@ -105,6 +36,10 @@ const PublicRoute = ({ children, redirectTo = "/" }) => {
         const token = localStorage.getItem('authToken');
         const user = localStorage.getItem('user');
         setIsAuthenticated(!!(token && user));
+        if (user) {
+          const role = JSON.parse(user).role;
+          setWorkspace(role === 'superadmin' ? '/platform' : role === 'parent' ? '/parent' : '/school');
+        }
       } catch (error) {
         console.error('Auth check error:', error);
         setIsAuthenticated(false);
@@ -129,7 +64,7 @@ const PublicRoute = ({ children, redirectTo = "/" }) => {
   }
 
   // If authenticated, redirect to landing page instead of dashboard
-  return !isAuthenticated ? children : <Navigate to={redirectTo} replace />;
+  return !isAuthenticated ? children : <Navigate to={redirectTo === '/' ? workspace : redirectTo} replace />;
 };
 
 // Main App Component
@@ -137,6 +72,7 @@ export default function App() {
   const [isInitialized, setIsInitialized] = useState(false);
   const [globalError, setGlobalError] = useState('');
   const [globalSuccess, setGlobalSuccess] = useState('');
+  const [signingOut, setSigningOut] = useState(null);
 
   // Initialize app
   useEffect(() => {
@@ -208,8 +144,6 @@ export default function App() {
   // Enhanced authentication success handler
   const handleAuthSuccess = (userData) => {
     try {
-      console.log('Authentication successful:', userData);
-      
       // Store authentication data
       if (userData.token) {
         localStorage.setItem('authToken', userData.token);
@@ -233,13 +167,8 @@ export default function App() {
           localStorage.setItem('userStats', JSON.stringify(defaultStats));
         }
         
-        setGlobalSuccess(`Welcome ${userData.user.name || userData.user.firstName || 'to QuizRipples'}!`);
+        setGlobalSuccess(`Welcome ${userData.user.name || userData.user.firstName || 'to SchoolSphere'}!`);
       }
-      
-      // Force a page reload to update all components with new auth state
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 1500);
       
     } catch (error) {
       console.error('Error handling auth success:', error);
@@ -267,48 +196,12 @@ export default function App() {
   };
 
   // Enhanced logout handler
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem('authToken');
-      
-      // Try to logout from backend
-      if (token) {
-        try {
-          await fetch(`${API_BASE_URL}/api/auth/logout`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            }
-          });
-        } catch (error) {
-          console.warn('Backend logout failed, proceeding with local logout:', error);
-        }
-      }
-      
-      // Clear all stored data
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('user');
-      localStorage.removeItem('userStats');
-      localStorage.removeItem('quiz-progress');
-      localStorage.removeItem('quiz-results');
-      localStorage.removeItem('quiz-current');
-      
-      setGlobalSuccess('Logged out successfully');
-      
-      // Navigate to home after a short delay
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 1000);
-      
-    } catch (error) {
-      console.error('Logout error:', error);
-      setGlobalError('Error during logout. Please try again.');
-    }
-  };
+  const handleLogout = useCallback(() => {
+    setSigningOut({ token: beginSignOut() });
+  }, []);
 
   // Global error handler for network/app errors
-  const handleGlobalError = (error) => {
+  const handleGlobalError = useCallback((error) => {
     console.error('Global error:', error);
     
     let errorMessage = 'Something went wrong. Please try again.';
@@ -328,12 +221,14 @@ export default function App() {
     }
     
     setGlobalError(errorMessage);
-  };
+  }, [handleLogout]);
 
   // Enhanced global success handler
-  const handleGlobalSuccess = (message) => {
+  const handleGlobalSuccess = useCallback((message) => {
     setGlobalSuccess(message);
-  };
+  }, []);
+
+  if (signingOut) return <SchoolSignOut token={signingOut.token} />;
 
   // Loading screen for initialization
   if (!isInitialized) {
@@ -343,7 +238,7 @@ export default function App() {
           <div className="loading-icon">
             <i className="fas fa-graduation-cap"></i>
           </div>
-          <h2>QuizRipples</h2>
+          <h2>SchoolSphere</h2>
           <div className="loading-spinner"></div>
           <p>Initializing your learning experience...</p>
           <div className="loading-progress">
@@ -392,15 +287,15 @@ export default function App() {
 
         {/* Main Routes */}
         <Routes>
+          <Route path="/certificates/verify" element={<CertificatePage verify />} />
+          <Route path="/certificates/verify/:code" element={<CertificatePage verify />} />
+          <Route path="/certificates/records/:id" element={<ProtectedRoute><CertificatePage /></ProtectedRoute>} />
+          <Route path="/fees/invoices/:id/receipts/:paymentId" element={<ProtectedRoute><FeeReceiptPage /></ProtectedRoute>} />
           {/* Landing Page - Always accessible */}
           <Route 
             path="/" 
             element={
-              <Landing 
-                onLogout={handleLogout} 
-                onError={handleGlobalError}
-                onSuccess={handleGlobalSuccess}
-              />
+              <SchoolSphereLanding />
             } 
           />
           
@@ -421,10 +316,7 @@ export default function App() {
             path="/signup" 
             element={
               <PublicRoute redirectTo="/">
-                <SignUp 
-                  onSuccess={handleAuthSuccess}
-                  onError={handleAuthError}
-                />
+                <Navigate to="/school" replace />
               </PublicRoute>
             } 
           />
@@ -453,28 +345,24 @@ export default function App() {
             } 
           />
 
-          {/* Protected Routes - Only accessible when logged in
+          <Route path="/verify-email" element={<EmailVerification />} />
+          <Route path="/verify-email/:token" element={<EmailVerification />} />
+
+          {/* Protected Routes - Only accessible when logged in */}
           <Route 
             path="/dashboard" 
             element={
               <ProtectedRoute>
-                <Dashboard 
-                  onLogout={handleLogout} 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
-          /> */}
+          />
           
           <Route 
             path="/quiz" 
             element={
               <ProtectedRoute>
-                <QuizDisplay 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -483,10 +371,7 @@ export default function App() {
             path="/quiz/:quizId" 
             element={
               <ProtectedRoute>
-                <Quiz 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -496,10 +381,7 @@ export default function App() {
             path="/results" 
             element={
               <ProtectedRoute>
-                <Results 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -509,10 +391,7 @@ export default function App() {
             path="/all-results" 
             element={
               <ProtectedRoute>
-                <AllResults 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -522,10 +401,7 @@ export default function App() {
             path="/results/:resultId" 
             element={
               <ProtectedRoute>
-                <Results 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -543,16 +419,45 @@ export default function App() {
             } 
           />
 
-          {/* Practice and Testing Routes */}
-          <Route 
-            path="/practice" 
+          <Route
+            path="/school"
+            element={
+              <SchoolPortal
+                onError={handleGlobalError}
+                onSuccess={handleGlobalSuccess}
+                onLogout={handleLogout}
+              />
+            }
+          />
+
+          <Route
+            path="/platform"
             element={
               <ProtectedRoute>
-                <QuizDisplay 
-                  practiceMode={true} 
+                <PlatformPortal
                   onError={handleGlobalError}
                   onSuccess={handleGlobalSuccess}
+                  onLogout={handleLogout}
                 />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/parent"
+            element={
+              <ProtectedRoute>
+                <ParentPortal onError={handleGlobalError} onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Practice and Testing Routes */}
+          <Route
+            path="/practice"
+            element={
+              <ProtectedRoute>
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -562,11 +467,7 @@ export default function App() {
             path="/test-quiz" 
             element={
               <ProtectedRoute>
-                <QuizDisplay 
-                  testMode={true} 
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
+                <Navigate to="/school" replace />
               </ProtectedRoute>
             } 
           />
@@ -575,10 +476,7 @@ export default function App() {
           <Route 
             path="/leaderboard" 
             element={
-              <AllResults 
-                leaderboardMode={true} 
-                onError={handleGlobalError}
-              />
+              <Navigate to="/school" replace />
             } 
           />
 
@@ -600,11 +498,11 @@ export default function App() {
                     <div className="help-sections">
                       <div className="help-section">
                         <h3>Getting Started</h3>
-                        <p>Learn how to use QuizRipples effectively</p>
+                        <p>Learn how to use SchoolSphere effectively</p>
                       </div>
                       <div className="help-section">
-                        <h3>Taking Quizzes</h3>
-                        <p>Tips and guidelines for quiz taking</p>
+                        <h3>School assessments</h3>
+                        <p>Teachers publish class tests. Students open My Tests, start a test and submit before the displayed deadline.</p>
                       </div>
                       <div className="help-section">
                         <h3>Account Management</h3>
@@ -644,15 +542,15 @@ export default function App() {
                     <div className="contact-info">
                       <div className="contact-method">
                         <h3>📧 Email Support</h3>
-                        <p>support@QuizRipples.com</p>
+                        <p>Contact your school administrator using the details provided by your school.</p>
                       </div>
                       <div className="contact-method">
-                        <h3>💬 Live Chat</h3>
-                        <p>Available 24/7 for premium users</p>
+                        <h3>School account access</h3>
+                        <p>Your school administrator supplies teacher and student join codes and creates parent accounts.</p>
                       </div>
                       <div className="contact-method">
-                        <h3>📚 Knowledge Base</h3>
-                        <p>Find answers in our help center</p>
+                        <h3>Getting started</h3>
+                        <p>Open Help for instructions on school membership and assessments.</p>
                       </div>
                     </div>
                     <div className="page-actions">

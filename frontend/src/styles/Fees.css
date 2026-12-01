@@ -1,0 +1,14 @@
+.fee-receipt-page{max-width:900px;margin:32px auto;padding:20px;color:#18213a;overflow-wrap:anywhere}
+.fee-receipt-toolbar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:24px}
+.fee-receipt-toolbar button{padding:10px 16px;cursor:pointer}
+.fee-receipt-sheet{padding:36px;border:1px solid #53618a;background:white;line-height:1.7;white-space:pre-wrap}
+.fee-receipt-sheet header{text-align:center;border-bottom:1px solid #dce1ed;padding-bottom:16px}
+.fee-receipt-sheet h2{text-align:center}
+.fee-receipt-sheet footer{margin-top:32px;font-size:13px;break-inside:avoid}
+@media(max-width:600px){.fee-receipt-page{margin:0;padding:16px}.fee-receipt-sheet{padding:18px}}
+@media print{
+  @page{size:A4;margin:12mm}
+  .fee-receipt-toolbar,.global-alert{display:none!important}
+  .fee-receipt-page{max-width:none;padding:0;margin:0}
+  .fee-receipt-sheet{border:0;padding:0}
+}

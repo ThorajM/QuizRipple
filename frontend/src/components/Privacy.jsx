@@ -132,9 +132,9 @@ const Privacy = ({ onBack }) => {
             
             <div className="intro-text">
               <p>
-                At <strong>QuizRipple</strong>, we believe privacy is a fundamental right. This policy 
-                explains clearly and simply how we collect, use, and protect your personal information 
-                when you use our quiz platform.
+                At <strong>SchoolSphere</strong>, we believe privacy is a fundamental right. This policy
+                explains clearly and simply how we collect, use, and protect personal information
+                across schools, staff, students, parents, and examinations.
               </p>
             </div>
           </div>
@@ -190,7 +190,7 @@ const Privacy = ({ onBack }) => {
             </h2>
             <div className="section-content">
               <p>
-                QuizRipple is committed to protecting your privacy. We only collect information 
+                SchoolSphere is committed to protecting your privacy. We only collect information
                 that helps us provide a better learning experience, and we never sell your personal data.
               </p>
               
@@ -531,7 +531,7 @@ const Privacy = ({ onBack }) => {
                   <i className="fas fa-envelope"></i>
                   <div>
                     <strong>Email Us</strong>
-                    <p>Contact privacy@QuizRipple.com for any privacy requests</p>
+                    <p>Contact privacy@schoolsphere.com for any privacy requests</p>
                   </div>
                 </div>
                 
@@ -722,7 +722,7 @@ const Privacy = ({ onBack }) => {
                 <div className="contact-card">
                   <i className="fas fa-envelope"></i>
                   <h4>Email Support</h4>
-                  <p><a href="mailto:privacy@QuizRipple.com">privacy@QuizRipple.com</a></p>
+                  <p><a href="mailto:privacy@schoolsphere.com">privacy@schoolsphere.com</a></p>
                   <span className="response-time">Response within 48 hours</span>
                 </div>
                 
@@ -736,7 +736,7 @@ const Privacy = ({ onBack }) => {
                 <div className="contact-card">
                   <i className="fas fa-shield-alt"></i>
                   <h4>Data Protection Officer</h4>
-                  <p><a href="mailto:dpo@QuizRipple.com">dpo@QuizRipple.com</a></p>
+                  <p><a href="mailto:dpo@schoolsphere.com">dpo@schoolsphere.com</a></p>
                   <span className="response-time">For formal privacy complaints</span>
                 </div>
               </div>

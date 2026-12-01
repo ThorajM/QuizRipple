@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { renewPasswordSession } from '../schoolApi';
 import '../styles/Profile.css';
 
 const Profile = ({ onError, onSuccess, onLogout }) => {
@@ -606,8 +607,8 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
         return;
       }
       
-      if (securityForm.newPassword.length < 6) {
-        setError('New password must be at least 6 characters');
+      if (securityForm.newPassword.length < 6 || new Blob([securityForm.newPassword]).size > 72) {
+        setError('New password must contain at least 6 characters and at most 72 UTF-8 bytes');
         return;
       }
       
@@ -623,6 +624,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
         throw new Error('Not authenticated');
       }
 
+      const previousToken = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/api/user/password`, {
         method: 'PUT',
         headers,
@@ -637,6 +639,8 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
         throw new Error(errorData.message || 'Failed to change password');
       }
       
+      const result = await response.json();
+      renewPasswordSession(previousToken, result);
       setSecurityForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setMessage('Password changed successfully!');
       if (onSuccess) onSuccess('Password changed successfully!');

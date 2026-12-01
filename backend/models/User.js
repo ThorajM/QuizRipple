@@ -1,6 +1,28 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
+  isEmailVerified: { type: Boolean, default: false },
+  emailVerifiedAt: Date,
+  emailVerificationRequired: { type: Boolean, default: false },
+  emailVerificationHash: { type: String, select: false, match: /^[a-f0-9]{64}$/ },
+  emailVerificationExpiresAt: { type: Date, select: false },
+  emailVerificationRequestedAt: { type: Date, select: false },
+  isActive: { type: Boolean, default: true },
+  authVersion: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
+  passwordResetHash: { type: String, select: false, match: /^[a-f0-9]{64}$/ },
+  passwordResetExpiresAt: { type: Date, select: false },
+  passwordResetRequestedAt: { type: Date, select: false },
+  role: {
+    type: String,
+    enum: ['student', 'teacher', 'admin', 'parent', 'superadmin', 'independent'],
+    default: 'independent'
+  },
+  schoolId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'School',
+    default: null,
+    index: true
+  },
   name: { 
     type: String, 
     required: true,
@@ -25,6 +47,12 @@ const userSchema = new mongoose.Schema({
     trim: true 
   },
   dob: Date,
+  className: {
+    type: String,
+    trim: true,
+    maxlength: 50,
+    default: ''
+  },
   gender: {
     type: String,
     enum: ['male', 'female', 'other', 'prefer-not-to-say']
@@ -90,5 +118,8 @@ const userSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+userSchema.index({ passwordResetHash: 1 }, { unique: true, sparse: true });
+userSchema.index({ emailVerificationHash: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

@@ -15,7 +15,6 @@ export default function ForgotPassword({ onBack, onResetSent, onError }) {
   const navigate = useNavigate();
   const emailInputRef = useRef(null);
   const cooldownIntervalRef = useRef(null);
-  const messageTimeoutRef = useRef(null);
 
   // Environment-based API URL
   const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
@@ -53,9 +52,6 @@ export default function ForgotPassword({ onBack, onResetSent, onError }) {
   // Cleanup timeouts on unmount
   useEffect(() => {
     return () => {
-      if (messageTimeoutRef.current) {
-        clearTimeout(messageTimeoutRef.current);
-      }
       if (cooldownIntervalRef.current) {
         clearInterval(cooldownIntervalRef.current);
       }
@@ -167,27 +163,17 @@ export default function ForgotPassword({ onBack, onResetSent, onError }) {
         'If an account with this email exists, you will receive a password reset link shortly.';
       
       setMessage(successMsg);
-      setEmail('');
       setAttempts(0);
-      setCooldownTime(0);
+      setCooldownTime(60);
       setIsEmailValid(true);
       
       // Callback for successful reset email sent
       if (onResetSent) {
         onResetSent({
           email: trimmedEmail,
-          resetToken: data.resetToken, // May not exist in current backend
           success: true
         });
       }
-      
-      // Auto-hide success message after 15 seconds
-      if (messageTimeoutRef.current) {
-        clearTimeout(messageTimeoutRef.current);
-      }
-      messageTimeoutRef.current = setTimeout(() => {
-        setMessage('');
-      }, 15000);
       
     } catch (err) {
       console.error('Forgot password error:', err);
@@ -240,9 +226,6 @@ export default function ForgotPassword({ onBack, onResetSent, onError }) {
   // Handle back navigation
   const handleBackToSignIn = () => {
     // Clear any ongoing timers
-    if (messageTimeoutRef.current) {
-      clearTimeout(messageTimeoutRef.current);
-    }
     if (cooldownIntervalRef.current) {
       clearInterval(cooldownIntervalRef.current);
     }

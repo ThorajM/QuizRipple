@@ -1,0 +1,222 @@
+.school-portal {
+  --school-ink: #193f31;
+  --school-muted: #637167;
+  --school-border: #dfe3d8;
+  --school-paper: #fffefa;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  min-height: 100vh;
+  background: #f8f7f2;
+  color: var(--school-ink);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.school-portal *, .school-modal * { box-sizing: border-box; }
+.school-portal h1, .school-portal h2, .school-portal h3 { line-height: 1.25; }
+.school-portal h2 { font-size: 20px; font-weight: 600; letter-spacing: -.5px; }
+.school-portal h3 { font-size: 16px; font-weight: 650; }
+.school-portal p { overflow-wrap: anywhere; }
+.school-portal :focus-visible, .school-modal :focus-visible { outline: 3px solid #b6a65b; outline-offset: 3px; }
+:where(.school-portal, .school-modal) button {
+  border: 1px solid #d6dacd;
+  border-radius: 7px;
+  padding: 9px 14px;
+  background: #fffefa;
+  color: #193f31;
+  font: inherit;
+  font-weight: 550;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+:where(.school-content, .school-test) button:hover:not(:disabled) { background: #edf1e6; border-color: #9baa95; }
+:where(.school-portal, .school-modal) button:disabled { opacity: .55; cursor: not-allowed; }
+.school-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 25px 16px 16px;
+  background: #193f31;
+  color: #f8f7f2;
+}
+.workspace-sidebar-top { padding-bottom: 22px; border-bottom: 1px solid #ffffff20; margin-bottom: 18px; }
+.school-brand { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0 7px; border: 0; background: transparent; color: inherit; text-align: left; }
+.workspace-brand-icon { flex: 0 0 36px; width: 36px; height: 36px; color: #dce7bd; }
+.workspace-brand-icon svg { width: 100%; height: 100%; }
+.workspace-brand-copy { min-width: 0; display: grid; gap: 5px; }
+.workspace-brand-copy strong { font-size: 16px; font-weight: 600; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.workspace-brand-copy > span { color: #bbcdb9; font-size: 11px; font-weight: 400; }
+.workspace-menu-toggle { display: none; }
+.workspace-sidebar-body { min-height: 0; display: flex; flex-direction: column; flex: 1; }
+.school-sidebar nav { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #637e6c transparent; padding: 0 4px; }
+.workspace-nav-group { margin-bottom: 18px; }
+.workspace-nav-group > p { margin: 0 12px 9px; color: #acbfac; font-size: 9px; font-weight: 650; letter-spacing: 1.7px; }
+.school-sidebar nav button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; color: #d5dfd1; text-align: left; padding: 10px 12px; margin: 2px 0; font-size: 12px; font-weight: 450; }
+.school-sidebar nav button > svg { width: 17px; height: 17px; flex-shrink: 0; opacity: .85; }
+.school-sidebar nav button:hover { background: #ffffff0c; color: white; }
+.school-sidebar nav button.active { background: #dce7bd; color: #193f31; font-weight: 650; }
+.workspace-sidebar-footer { display: grid; gap: 3px; margin-top: auto; padding-top: 16px; border-top: 1px solid #ffffff20; }
+.school-home { display: flex; align-items: center; justify-content: space-between; border: 0; background: none; color: #cfdbce; text-align: left; padding: 10px 14px; font-size: 12px; }
+.school-home:hover { background: #ffffff0c; }
+.school-content { min-width: 0; width: 100%; padding: 36px clamp(22px, 3vw, 48px) 60px; }
+.school-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding-bottom: 25px; border-bottom: 1px solid var(--school-border); margin-bottom: 28px; }
+.school-header > div { min-width: 0; }
+.school-header p { color: var(--school-muted); font-size: 9px; letter-spacing: 1.6px; margin: 0; }
+.school-header h1 { margin: 10px 0; font-size: clamp(26px, 3vw, 34px); font-weight: 550; letter-spacing: -1.3px; }
+.school-header p.workspace-description { font-size: 13px; letter-spacing: 0; max-width: 640px; }
+.workspace-identity { display: flex; align-items: center; gap: 11px; padding-top: 14px; flex-shrink: 0; max-width: 32%; }
+.workspace-avatar { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: #e7ecd9; color: #294d37; font-size: 16px; flex-shrink: 0; }
+.school-user { text-align: left; overflow-wrap: anywhere; }
+.school-user strong, .school-user span { display: block; }
+.school-user strong { font-size: 12px; font-weight: 650; }
+.school-user span { color: var(--school-muted); font-size: 11px; }
+.workspace-welcome { display: flex; align-items: center; justify-content: space-between; gap: 24px; border: 1px solid #dce3cb; border-radius: 12px; padding: 28px 32px; margin-bottom: 24px; background: linear-gradient(110deg, #edf0e3, #f3f4ea); }
+.workspace-welcome .ss-kicker { font-size: 9px; letter-spacing: 2px; color: #627650; margin: 0 0 14px; }
+.workspace-welcome h2 { font: 32px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -1px; margin: 0; max-width: 600px; }
+.workspace-welcome h2 em { font-weight: 400; color: #57754b; }
+.workspace-welcome p:last-child { color: #63715b; max-width: 580px; font-size: 13px; margin: 14px 0 0; }
+.workspace-welcome > svg { width: 95px; height: 95px; color: #78965f; padding: 17px; flex-shrink: 0; }
+.school-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.school-stats article { background: var(--school-paper); border: 1px solid var(--school-border); border-radius: 10px; padding: 21px 24px; }
+.school-stats strong { display: block; font-size: 32px; font-weight: 550; letter-spacing: -1.5px; line-height: 1.2; margin-bottom: 8px; }
+.school-stats span { color: var(--school-muted); font-size: 12px; }
+.school-code-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.school-code-card > div { padding: 17px 22px; border: 1px dashed #c7d0bc; border-radius: 9px; background: #f0f2e7; }
+.school-code-card span, .school-code-card strong { display: block; }
+.school-code-card span { font-size: 11px; color: var(--school-muted); }
+.school-code-card strong { margin-top: 5px; font: 17px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1.5px; overflow-wrap: anywhere; }
+.workspace-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.workspace-shortcuts button { position: relative; display: grid; gap: 9px; padding: 20px; border: 1px solid var(--school-border); border-radius: 10px; text-align: left; background: var(--school-paper); }
+.workspace-shortcuts svg { width: 23px; height: 23px; margin-bottom: 8px; color: #557548; }
+.workspace-shortcuts strong { font-weight: 600; font-size: 14px; }
+.workspace-shortcuts span { color: var(--school-muted); font-size: 12px; font-weight: 400; }
+.workspace-shortcuts b { position: absolute; right: 18px; top: 17px; color: #7d8f6c; font-weight: 400; }
+.school-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.school-grid.two-thirds { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+.school-panel, .school-grid > section { min-width: 0; background: var(--school-paper, #fffefa); border: 1px solid var(--school-border, #dfe3d8); border-radius: 11px; padding: 24px; margin-bottom: 20px; }
+.school-panel h2:first-child, .school-panel h3:first-child, .school-grid > section h2:first-child { margin-top: 0; }
+.school-panel > p, .school-grid > section > p { color: var(--school-muted); }
+.school-list-item { border-bottom: 1px solid #e7e9df; padding: 15px 0; overflow-wrap: anywhere; }
+.school-list-item:last-child { border-bottom: 0; }
+.school-list-item p { color: var(--school-muted); margin: 5px 0; font-size: 12px; }
+.school-empty { color: #637167; padding: 20px 4px; font-size: 13px; }
+.school-form { display: grid; gap: 16px; }
+.school-form h2 { margin: 0 0 5px; }
+.school-form label, .workspace-child-context label { display: grid; align-content: start; gap: 6px; min-width: 0; font-size: 12px; font-weight: 550; }
+.school-form input, .school-form textarea, .school-form select,
+.school-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  box-sizing: border-box; width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #d6dacd; border-radius: 7px; background: #fffefa; color: #193f31; font: inherit; line-height: 1.5;
+}
+.school-content :where(input, textarea)::placeholder { color: #818a7d; font-weight: 400; }
+.school-form textarea { resize: vertical; }
+.school-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.school-form fieldset { min-width: 0; border: 1px solid #dfe3d8; border-radius: 8px; padding: 16px; }
+.school-form fieldset:not(.school-request-fields) > label + label { margin-top: 12px; }
+.school-request-fields { display: contents; }
+.school-form .school-checkbox { display: inline-flex; align-items: center; gap: 8px; margin: 7px 14px 7px 0; font-weight: 400; }
+.school-form .school-checkbox input, .school-form input[type="checkbox"], .school-form input[type="radio"] { width: auto; accent-color: #193f31; }
+.school-primary, .assignment-card > button { border: 1px solid #193f31; border-radius: 7px; padding: 11px 18px; background: #193f31; color: #fffefa; font: inherit; font-weight: 600; cursor: pointer; }
+.school-content .school-primary:hover:not(:disabled), .school-test .school-primary:hover:not(:disabled), .assignment-card > button:hover:not(:disabled) { background: #285540; border-color: #285540; }
+.school-primary:disabled { opacity: .55; cursor: not-allowed; }
+.school-upload { border: 1px dashed #b4c0a5; border-radius: 8px; padding: 15px; background: #f6f7ef; }
+.school-upload input { border: 0; padding: 8px 0; background: transparent; }
+.school-module-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 22px; }
+.school-module-tabs button { font-size: 12px; padding: 9px 14px; }
+.school-module-tabs button.active, .school-module-tabs button[aria-pressed="true"] { background: #193f31; border-color: #193f31; color: #fffefa; }
+.school-message { border: 1px solid #d3e2ca; padding: 13px 16px; border-radius: 8px; background: #edf5e6; color: #315d31; margin-bottom: 18px; overflow-wrap: anywhere; font-size: 13px; }
+.school-message.error { background: #fff1ed; border-color: #efd4ca; color: #8d392b; }
+.school-badge { display: inline-block; border: 1px solid #d7e3ca; background: #edf4e5; color: #386132; padding: 4px 9px; border-radius: 5px; font-size: 11px; white-space: nowrap; }
+.school-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--school-border); border-radius: 8px; margin-top: 12px; }
+.school-table table { width: 100%; border-collapse: collapse; }
+.school-table th, .school-table td { text-align: left; padding: 14px; border-bottom: 1px solid #e7e9df; font-size: 12px; vertical-align: top; }
+.school-table th { background: #f2f4eb; color: #637167; font-size: 10px; font-weight: 650; letter-spacing: .4px; }
+.school-table tr:last-child td { border-bottom: 0; }
+.school-table tbody tr:hover { background: #f8f9f2; }
+.school-table td button { margin: 2px 4px 2px 0; padding: 6px 10px; font-size: 11px; }
+.school-table pre { max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assignment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.assignment-card { min-width: 0; border: 1px solid var(--school-border); border-radius: 9px; padding: 22px; background: var(--school-paper); overflow-wrap: anywhere; }
+.assignment-card > span { font-size: 11px; color: var(--school-muted); }
+.assignment-card > p { color: var(--school-muted); font-size: 12px; }
+.assignment-card > button { font-size: 12px; margin-top: 10px; }
+.assignment-card > button.submitted { background: #e7eade; color: #637167; border-color: #e7eade; }
+.quiz-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.school-long-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.school-timetable label, .school-transport label { display: grid; gap: 6px; min-width: 0; }
+.school-timetable .school-form-row, .school-transport .school-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace-child-title { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.workspace-child-title h2 { margin: 0 0 4px; font-size: 19px; }
+.workspace-child-title p, .workspace-child-email { color: var(--school-muted); font-size: 12px; margin: 0; }
+.parent-children { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.workspace-child-actions { display: grid; margin-top: 20px; }
+.workspace-child-actions button { display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid #e8ebdf; border-radius: 0; padding: 13px 2px; font-size: 12px; }
+.workspace-child-actions button:last-child { border-bottom: 0; }
+.workspace-child-actions svg { width: 17px; height: 17px; flex-shrink: 0; color: #748966; }
+.workspace-child-actions b { margin-left: auto; font-weight: 400; color: #748966; }
+.workspace-child-context { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.workspace-child-context label { flex: 1; min-width: min(220px, 100%); }
+.workspace-child-context > button { align-self: flex-end; margin-bottom: 2px; }
+.workspace-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+.workspace-section-heading h2 { margin-bottom: 6px; }
+.workspace-section-heading p { color: var(--school-muted); font-size: 12px; margin: 0 0 12px; }
+.workspace-search { display: flex; align-items: flex-end; flex-wrap: wrap; margin: 16px 0 24px; }
+.workspace-search label { flex: 1; min-width: min(220px, 100%); }
+.school-loading { min-height: 100vh; display: grid; place-items: center; padding: 30px; color: #193f31; background: #f8f7f2; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.school-onboarding { min-height: 100vh; box-sizing: border-box; padding: 48px 24px; background: #f8f7f2; color: #193f31; font: 14px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.school-onboarding .school-card { max-width: 640px; padding: 30px; border: 1px solid #dfe3d8; border-radius: 12px; background: #fffefa; }
+.school-onboarding .school-hero { text-align: center; }
+.school-onboarding .school-card { margin-inline: auto; box-sizing: border-box; }
+.school-onboarding a { color: #386132; text-underline-offset: 3px; }
+.school-onboarding :focus-visible { outline: 3px solid #b6a65b; outline-offset: 3px; }
+.school-mode-tabs { display: flex; gap: 8px; }
+.school-mode-tabs button { flex: 1; padding: 12px; cursor: pointer; }
+.school-back { border: 0; background: transparent; cursor: pointer; }
+.school-modal { position: fixed; inset: 0; background: #10251ee0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 1000; color: #193f31; }
+.school-test { width: min(800px, 100%); max-height: 90dvh; overflow-y: auto; background: #fffefa; border: 1px solid #dfe3d8; border-radius: 12px; padding: 28px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.school-test header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.school-test header p { color: #637167; margin: 0; }
+.school-test article { border-bottom: 1px solid #e7e9df; padding: 16px 0; }
+.school-test article label { display: block; padding: 10px; cursor: pointer; }
+.school-test > .school-primary { margin-top: 20px; }
+@media (min-width: 1600px) { .school-content { max-width: 1500px; margin: 0 auto; } }
+@media (max-width: 1150px) {
+  .school-portal { grid-template-columns: 226px minmax(0, 1fr); }
+  .school-sidebar { padding-left: 12px; padding-right: 12px; }
+  .school-header .workspace-identity { display: none; }
+  .school-grid, .school-grid.two-thirds { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .workspace-shortcuts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .workspace-shortcuts button { grid-template-columns: 24px minmax(0, 1fr); gap: 4px 14px; padding: 17px 20px; }
+  .workspace-shortcuts svg { grid-row: span 2; align-self: center; margin: 0; }
+  .workspace-shortcuts strong, .workspace-shortcuts span { padding-right: 15px; }
+}
+@media (max-width: 800px) {
+  .school-portal { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .school-sidebar { position: relative; height: auto; padding: 18px 22px; }
+  .workspace-sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0; margin: 0; border: 0; }
+  .school-brand { width: auto; padding: 0; }
+  .workspace-menu-toggle { display: inline-flex; border-color: #6a8067; background: transparent; color: #f8f7f2; font-size: 12px; padding: 8px 14px; }
+  .workspace-sidebar-body { display: none; }
+  .school-sidebar[data-open="true"] .workspace-sidebar-body { display: flex; padding-top: 25px; }
+  .school-sidebar nav { max-height: 60dvh; }
+  .school-content { padding: 26px 22px 40px; }
+  .school-header { margin-bottom: 22px; padding-bottom: 21px; }
+  .workspace-welcome { padding: 24px; }
+  .workspace-welcome h2 { font-size: 29px; }
+  .workspace-welcome > svg { display: none; }
+}
+@media (max-width: 500px) {
+  .school-content { padding-left: 17px; padding-right: 17px; }
+  .school-header h1 { font-size: 28px; }
+  .school-panel, .school-grid > section { padding: 19px; }
+  .school-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .school-stats article { padding: 18px; }
+  .school-stats strong { font-size: 29px; }
+  .school-code-card, .school-form-row, .school-timetable .school-form-row, .school-transport .school-form-row { grid-template-columns: minmax(0, 1fr); }
+  .school-modal { padding: 12px; }
+  .school-test { padding: 18px; }
+  .school-test header { flex-wrap: wrap; }
+  .school-module-tabs { gap: 6px; }
+  .school-module-tabs button { font-size: 11px; padding: 9px 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .school-portal button { transition: none; } }

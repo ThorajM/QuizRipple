@@ -454,7 +454,6 @@ const AllResults = ({ onError, onSuccess }) => {
       const totalResults = Number.isFinite(data.total) ? Math.max(0, data.total) : 0;
 
       const newState = {
-        results: append ? [...state.results, ...items] : items,
         currentPage: page,
         totalPages,
         totalResults,
@@ -465,7 +464,11 @@ const AllResults = ({ onError, onSuccess }) => {
         lastFetchTime: Date.now()
       };
 
-      setState(prev => ({ ...prev, ...newState }));
+      setState(prev => ({
+        ...prev,
+        ...newState,
+        results: append ? [...prev.results, ...items] : items
+      }));
 
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -488,7 +491,7 @@ const AllResults = ({ onError, onSuccess }) => {
       
       onError?.(`Failed to load quiz history: ${error.message}`);
     }
-  }, [user, filters, debouncedSearchTerm, getAuthHeaders, onError, navigate, state.results]);
+  }, [user, filters, debouncedSearchTerm, getAuthHeaders, onError, navigate]);
 
   // Auto-refresh when user changes
   useEffect(() => {
@@ -737,7 +740,7 @@ const AllResults = ({ onError, onSuccess }) => {
       // Create the COMPLETE data structure that Results expects
       const completeResultData = {
         // Core quiz stats - these come from result.stats
-        totalQuestions: result.quizConfig?.totalQuestions || 30,
+        totalQuestions: result.quizConfig?.totalQuestions ?? 0,
         answeredQuestions: result.stats?.answeredQuestions || 0,
         correctAnswers: result.stats?.correctAnswers || 0,
         skippedQuestions: result.stats?.skippedQuestions || 0,
@@ -749,24 +752,24 @@ const AllResults = ({ onError, onSuccess }) => {
 
         // Quiz configuration - preserve original structure
         quizConfig: {
-          title: result.quizConfig?.title || 'Web Development Fundamentals Quiz',
+          title: result.quizConfig?.title || 'Quiz',
           timeLimit: result.quizConfig?.timeLimit || 1800,
           passingScore: result.quizConfig?.passingScore || 70,
-          totalQuestions: result.quizConfig?.totalQuestions || 30
+          totalQuestions: result.quizConfig?.totalQuestions ?? 0
         },
 
         // Student information - preserve original structure
         student: {
-          name: result.student?.name || user?.name || 'Hari Krishna',
-          email: result.student?.email || user?.email || 'notbot4444@gmail.com'
+          name: result.student?.name || user?.name || '',
+          email: result.student?.email || user?.email || ''
         },
 
         // Timing data - CRITICAL for time display
         timing: {
-          startTime: result.timing?.startTime || new Date('2025-07-06T12:07:30.675Z'),
-          submitTime: result.timing?.submitTime || new Date('2025-07-06T12:07:44.084Z'),
-          totalTimeSpent: result.timing?.totalTimeSpent || 13409, // This is the key field!
-          totalTimeSpentFormatted: result.timing?.totalTimeSpentFormatted || '00:13',
+          startTime: result.timing?.startTime,
+          submitTime: result.timing?.submitTime,
+          totalTimeSpent: result.timing?.totalTimeSpent ?? 0,
+          totalTimeSpentFormatted: result.timing?.totalTimeSpentFormatted || '00:00',
           averageTimePerQuestion: result.timing?.averageTimePerQuestion || 0
         },
 
@@ -990,6 +993,8 @@ const AllResults = ({ onError, onSuccess }) => {
                 selectedResults: new Set(processedResults.map(r => r._id))
               }));
             }
+            break;
+          default:
             break;
         }
       }
@@ -1493,6 +1498,15 @@ const AllResults = ({ onError, onSuccess }) => {
             ))}
           </div>
         </section>
+      )}
+      {state.hasNextPage && (
+        <button
+          className="action-btn outline"
+          onClick={() => fetchResults(state.currentPage + 1, true)}
+          disabled={state.isLoadingMore}
+        >
+          {state.isLoadingMore ? 'Loading...' : 'Load more results'}
+        </button>
       )}
     </div>
   );

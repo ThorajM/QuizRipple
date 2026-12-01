@@ -81,7 +81,7 @@ const Dashboard = ({ onError, onSuccess }) => {
       }
 
       // Try to fetch from API for latest data
-      const response = await fetch(`${API_BASE_URL}/api/dashboard/stats`, {
+      const response = await fetch(`${API_BASE_URL}/api/user/stats`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
           'Content-Type': 'application/json'

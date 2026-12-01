@@ -19,7 +19,6 @@ const QuizDisplay = () => {
   const [timeLeft, setTimeLeft] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const [startTime, setStartTime] = useState(null);
-  const [questionStartTime, setQuestionStartTime] = useState(null);
   
   // UI and system state
   const [loading, setLoading] = useState(true);
@@ -40,9 +39,12 @@ const QuizDisplay = () => {
   
   // Refs for cleanup and management
   const timerRef = useRef(null);
+  const submittingRef = useRef(false);
   const autoSaveRef = useRef(null);
   const fullscreenCheckRef = useRef(null);
   const visibilityRef = useRef(null);
+  const questionStartRef = useRef(null);
+  const previousQuestionIndexRef = useRef(0);
 
   // **ENHANCED: Cross-platform fullscreen support**
   const isFullscreenSupported_ = useCallback(() => {
@@ -519,8 +521,9 @@ const isInFullscreen = useCallback(() => {
     });
   }, [questions, selectedAnswers, reviewFlags, visitedQuestions, timeSpentPerQuestion, quizData]);
 
-  const handleSubmitQuiz = useCallback(async () => {
-    if (isQuizCompleted) return;
+  const handleSubmitQuiz = useCallback(async (reason = submissionReason) => {
+    if (isQuizCompleted || submittingRef.current) return;
+    submittingRef.current = true;
     
     setIsActive(false);
     setIsQuizCompleted(true);
@@ -561,7 +564,7 @@ const isInFullscreen = useCallback(() => {
       },
       analytics: quizAnalytics,
       submission: {
-        reason: submissionReason,
+        reason,
         timestamp: new Date(submissionTime).toISOString(),
         userAgent: navigator.userAgent,
         completionRate: Math.round((Object.keys(selectedAnswers).length / questions.length) * 100),
@@ -700,7 +703,10 @@ const isInFullscreen = useCallback(() => {
             
             if (data.isActive && data.timeLeft > 0) {
               setIsActive(true);
-              setQuestionStartTime(Date.now());
+              submittingRef.current = false;
+              const now = Date.now();
+              questionStartRef.current = now;
+              previousQuestionIndexRef.current = data.currentQuestionIndex || 0;
               
               setTimeout(() => {
                 if (!isInFullscreen()) {
@@ -817,7 +823,8 @@ const isInFullscreen = useCallback(() => {
       setIsActive(true);
       const now = Date.now();
       setStartTime(now);
-      setQuestionStartTime(now);
+      questionStartRef.current = now;
+      previousQuestionIndexRef.current = 0;
       setSubmissionReason('completed');
       setVisitedQuestions(new Set([0]));
       setTabSwitchCount(0);
@@ -835,14 +842,7 @@ const isInFullscreen = useCallback(() => {
   useEffect(() => {
     if (isActive && timeLeft > 0) {
       timerRef.current = setInterval(() => {
-        setTimeLeft(prev => {
-          if (prev <= 1) {
-            setSubmissionReason('time_expired');
-            setTimeout(() => handleSubmitQuiz(), 100);
-            return 0;
-          }
-          return prev - 1;
-        });
+        setTimeLeft(prev => Math.max(0, prev - 1));
       }, 1000);
     } else if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -853,22 +853,33 @@ const isInFullscreen = useCallback(() => {
         clearInterval(timerRef.current);
       }
     };
+  }, [isActive, timeLeft]);
+
+  useEffect(() => {
+    if (isActive && timeLeft === 0) {
+      handleSubmitQuiz('time_up');
+    }
   }, [isActive, timeLeft, handleSubmitQuiz]);
 
   // Time tracking per question
   useEffect(() => {
-    if (questionStartTime && questions.length > 0 && isActive) {
-      const questionId = questions[currentQuestionIndex]?.id;
-      if (questionId) {
-        const timeSpent = Date.now() - questionStartTime;
-        setTimeSpentPerQuestion(prev => ({
-          ...prev,
-          [questionId]: (prev[questionId] || 0) + Math.floor(timeSpent / 1000)
-        }));
-      }
+    if (!isActive || questions.length === 0) return;
+
+    const previousIndex = previousQuestionIndexRef.current;
+    if (previousIndex === currentQuestionIndex) return;
+
+    const previousQuestionId = questions[previousIndex]?.id;
+    if (previousQuestionId && questionStartRef.current) {
+      const timeSpent = Date.now() - questionStartRef.current;
+      setTimeSpentPerQuestion(prev => ({
+        ...prev,
+        [previousQuestionId]: (prev[previousQuestionId] || 0) + Math.floor(timeSpent / 1000)
+      }));
     }
-    setQuestionStartTime(Date.now());
-  }, [currentQuestionIndex, questions, questionStartTime, isActive]);
+    const now = Date.now();
+    questionStartRef.current = now;
+    previousQuestionIndexRef.current = currentQuestionIndex;
+  }, [currentQuestionIndex, questions, isActive]);
 
   // Navigation functions
   const goToQuestion = useCallback((index) => {

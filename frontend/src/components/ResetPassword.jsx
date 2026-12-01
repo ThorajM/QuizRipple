@@ -26,15 +26,6 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
   // Environment-based API URL
   const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
-  // Debug logging
-  useEffect(() => {
-    console.log('=== ResetPassword Debug ===');
-    console.log('URL Token:', urlToken);
-    console.log('Token Length:', urlToken?.length);
-    console.log('Current URL:', window.location.href);
-    console.log('========================');
-  }, [urlToken]);
-
   // Focus password input on mount (after token validation)
   useEffect(() => {
     if (passwordInputRef.current && tokenValid) {
@@ -77,7 +68,6 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
         return;
       }
 
-      console.log('Token validation passed');
       setTokenValid(true);
       setErrors({});
       setTokenValidated(true);
@@ -117,7 +107,7 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
         if (!value) return 'New password is required';
         // FIXED: Changed from 8 to 6 characters to match backend
         if (value.length < 6) return 'Password must be at least 6 characters';
-        if (value.length > 128) return 'Password is too long (max 128 characters)';
+        if (new Blob([value]).size > 72) return 'Password is too long (maximum 72 UTF-8 bytes)';
         return '';
       case 'confirm':
         if (!value) return 'Please confirm your password';
@@ -242,8 +232,6 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
     setIsLoading(true);
 
     try {
-      console.log('Submitting password reset for token:', urlToken);
-      
       const response = await fetch(`${API_BASE_URL}/api/auth/reset-password/${urlToken}`, {
         method: 'POST',
         headers: { 
@@ -256,10 +244,7 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
         })
       });
 
-      console.log('Response status:', response.status);
-      
       const data = await response.json();
-      console.log('Response data:', data);
 
       if (!response.ok) {
         // Handle different error scenarios
@@ -365,7 +350,7 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
       <div className="reset-container">
         <div className="loading-container">
           <div className="spinner-large"></div>
-          <p>Validating reset token...</p>
+          <p>Checking reset link format...</p>
         </div>
       </div>
     );
@@ -386,7 +371,7 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
           
           <div className="security-content">
             <h2>Almost There!</h2>
-            <p>You're just one step away from regaining access to your QuizRipple account. Create a strong, secure password to protect your learning progress.</p>
+            <p>You're just one step away from regaining access to your SchoolSphere account. Create a strong, secure password to protect your account.</p>
             
             <div className="security-tips">
               <h3>Password Security Tips</h3>
@@ -459,16 +444,6 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
           <div className="form-header">
             <h3>Create New Password</h3>
             <p>Enter your new password below</p>
-            {/* Token status indicator for debugging */}
-            {process.env.NODE_ENV === 'development' && (
-              <div className="debug-info">
-                <small>
-                  Token: {urlToken ? '✓ Present' : '✗ Missing'} | 
-                  Valid: {tokenValid ? '✓' : '✗'} | 
-                  Length: {urlToken?.length || 0}
-                </small>
-              </div>
-            )}
           </div>
 
           {/* Success/Error Alerts */}

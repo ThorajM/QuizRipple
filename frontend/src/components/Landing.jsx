@@ -482,6 +482,9 @@ const Landing = ({ onError, onSuccess, onLogout }) => {
                 <button className="btn btn-primary" onClick={handleSignUp}>
                   <i className="fas fa-user-plus"></i> Sign Up
                 </button>
+                <button className="btn btn-outline" onClick={() => navigate('/school')}>
+                  <i className="fas fa-school"></i> Schools
+                </button>
               </div>
             ) : (
               <div className="user-menu">
@@ -517,6 +520,11 @@ const Landing = ({ onError, onSuccess, onLogout }) => {
                       <i className="fas fa-chevron-down"></i>
                     </button>
                     <div className="dropdown-menu">
+                      {user?.schoolId && (
+                        <button className="dropdown-item" onClick={() => navigate('/school')}>
+                          <i className="fas fa-school"></i> School Workspace
+                        </button>
+                      )}
                       <button className="dropdown-item" onClick={handleViewResults}>
                         <i className="fas fa-chart-line"></i> Quiz History
                       </button>

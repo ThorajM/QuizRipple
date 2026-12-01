@@ -1,0 +1,24 @@
+[
+  {
+    "text": "Water is a?",
+    "category": "Science",
+    "difficulty": "easy",
+    "points": 1,
+    "options": [
+      { "text": "Liquid", "correct": true },
+      { "text": "Solid rock", "correct": false },
+      { "text": "Metal", "correct": false }
+    ]
+  },
+  {
+    "text": "Two plus two equals?",
+    "category": "Mathematics",
+    "difficulty": "easy",
+    "points": 1,
+    "options": [
+      { "text": "3", "correct": false },
+      { "text": "4", "correct": true },
+      { "text": "5", "correct": false }
+    ]
+  }
+]

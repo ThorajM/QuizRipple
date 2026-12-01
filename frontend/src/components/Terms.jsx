@@ -133,8 +133,8 @@ const Terms = ({ onBack }) => {
             
             <div className="intro-text">
               <p>
-                Welcome to <strong>QuizRipple</strong>! These terms outline how you can use our 
-                quiz platform safely and fairly. We've kept them clear and straightforward - 
+                Welcome to <strong>SchoolSphere</strong>! These terms outline how schools and users can use the
+                school management platform safely and fairly. We've kept them clear and straightforward -
                 no confusing legal jargon.
               </p>
             </div>
@@ -191,7 +191,7 @@ const Terms = ({ onBack }) => {
             </h2>
             <div className="section-content">
               <p>
-                By using QuizRipple, you agree to these terms. If you don't agree with any part, 
+                By using SchoolSphere, you agree to these terms. If you don't agree with any part,
                 please don't use our service. Your continued use means you accept any updates we make.
               </p>
               <div className="highlight-box">
@@ -275,7 +275,7 @@ const Terms = ({ onBack }) => {
             </h2>
             <div className="section-content">
               <p>
-                To keep QuizRipple safe and fair for everyone, certain activities are strictly prohibited:
+                To keep SchoolSphere safe and fair for everyone, certain activities are strictly prohibited:
               </p>
               
               <div className="prohibited-list">
@@ -324,7 +324,7 @@ const Terms = ({ onBack }) => {
             </h2>
             <div className="section-content">
               <p>
-                All QuizRipple content (questions, explanations, designs, features) belongs to us. 
+                All SchoolSphere content (records, reports, designs, features) belongs to us.
                 You can use our app for personal learning, but you can't copy or redistribute our content.
               </p>
               
@@ -333,7 +333,7 @@ const Terms = ({ onBack }) => {
                 <ul>
                   <li>Use our app for personal education and entertainment</li>
                   <li>Share your quiz results and achievements</li>
-                  <li>Recommend QuizRipple to friends</li>
+                  <li>Recommend SchoolSphere to other schools</li>
                 </ul>
                 
                 <h4>What You Can't Do</h4>
@@ -405,7 +405,7 @@ const Terms = ({ onBack }) => {
             </h2>
             <div className="section-content">
               <p>
-                QuizRipple is designed for education and entertainment. While we strive for accuracy, 
+                SchoolSphere is designed for school operations. While we strive for accuracy,
                 please note these important points:
               </p>
               
@@ -497,7 +497,7 @@ const Terms = ({ onBack }) => {
                 <div className="contact-card">
                   <i className="fas fa-envelope"></i>
                   <h4>Email Support</h4>
-                  <p><a href="mailto:support@QuizRipple.com">support@QuizRipple.com</a></p>
+                  <p><a href="mailto:support@schoolsphere.com">support@schoolsphere.com</a></p>
                   <span className="response-time">Usually respond within 24 hours</span>
                 </div>
                 
@@ -526,7 +526,7 @@ const Terms = ({ onBack }) => {
           <div className="footer-summary">
             <h3>Ready to Start Learning?</h3>
             <p>
-              By accepting these terms, you're joining thousands of learners who trust QuizRipple 
+              By accepting these terms, you're joining schools that trust SchoolSphere
               for their educational journey. We're committed to providing a safe, fair, and 
               engaging learning environment.
             </p>

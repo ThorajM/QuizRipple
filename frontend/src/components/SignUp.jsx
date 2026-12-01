@@ -1,6 +1,5 @@
  import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import GoogleButton from './GoogleButton';
 import '../styles/SignUp.css';
 
 export default function SignUp({ 
@@ -22,7 +21,6 @@ export default function SignUp({
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
   const [currentStep, setCurrentStep] = useState(1); // 1, 2, 3 (OTP verification)
 
@@ -379,7 +377,7 @@ export default function SignUp({
       }
       
       setTimeout(() => {
-        navigate('/dashboard', { 
+        navigate('/school', {
           replace: true,
           state: { 
             welcomeMessage: `Welcome ${userData?.name || form.name}! Your account has been created successfully.`,
@@ -493,22 +491,6 @@ export default function SignUp({
     }
   };
 
-  const handleGoogleSignUp = async () => {
-    setIsGoogleLoading(true);
-    setErrors({});
-    
-    try {
-      setErrors({ 
-        general: 'Google Sign Up is coming soon! Please use the regular signup form for now.' 
-      });
-    } catch (error) {
-      console.error('Google sign up error:', error);
-      setErrors({ general: 'Google sign up failed. Please try the regular signup form.' });
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
   const handleSwitchToSignIn = () => {
     try {
       if (redirectTimeoutRef.current) {
@@ -539,7 +521,7 @@ export default function SignUp({
             <div className="brand-icon">
               <i className="fas fa-graduation-cap"></i>
             </div>
-            <h1>Join QuizRipple</h1>
+            <h1>Join SchoolSphere</h1>
             <p className="brand-tagline">Start Your Learning Adventure</p>
             <p className="brand-tagline">Join thousands mastering their skills. Test smarter. Learn faster.</p>
           </div>
@@ -835,16 +817,6 @@ export default function SignUp({
                   </button>
                 </div>
 
-                <div className="divider">
-                  <span>or</span>
-                </div>
-
-                <GoogleButton 
-                  onClick={handleGoogleSignUp}
-                  disabled={isLoading || isGoogleLoading}
-                  loading={isGoogleLoading}
-                  text="Sign up with Google"
-                />
               </div>
             )}
 

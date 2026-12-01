@@ -1,7 +1,9 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
 const auth = require('../middleware/auth');
 const User = require('../models/User');
+const signToken = require('../sessionToken');
 const router = express.Router();
 
 // Get user profile with basic stats
@@ -89,7 +91,8 @@ router.get('/verify-token', auth, async (req, res) => {
     
     res.json({ valid: true, user });
   } catch (error) {
-    res.status(401).json({ valid: false, message: 'Invalid token' });
+    console.error('Session verification unavailable:', error.code || error.name);
+    res.status(503).json({ valid: false, message: 'Session verification is temporarily unavailable. Please try again.' });
   }
 });
 
@@ -207,9 +210,9 @@ router.put('/password', auth, async (req, res) => {
       });
     }
 
-    if (newPassword.length < 6) {
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 6 || Buffer.byteLength(newPassword) > 72) {
       return res.status(400).json({
-        message: 'New password must be at least 6 characters'
+        message: 'New password must contain at least 6 characters and at most 72 UTF-8 bytes'
       });
     }
 
@@ -229,14 +232,17 @@ router.put('/password', auth, async (req, res) => {
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
     // Update password
-    await User.findByIdAndUpdate(req.user.id, {
+    const updated = await User.findOneAndUpdate({ _id: req.user.id, password: user.password }, {
       $set: {
         password: hashedPassword,
         updatedAt: new Date()
-      }
-    });
+      },
+      $inc: { authVersion: 1 },
+      $unset: { passwordResetHash: '', passwordResetExpiresAt: '' }
+    }, { new: true, runValidators: true });
+    if (!updated) return res.status(409).json({ message: 'Password changed in another session. Sign in again.' });
 
-    res.json({ message: 'Password updated successfully' });
+    res.json({ message: 'Password updated successfully; other sessions are signed out', token: signToken(updated) });
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({ message: 'Server error' });
@@ -281,15 +287,27 @@ router.get('/stats', auth, async (req, res) => {
     const user = await User.findById(req.user.id).select(
       'totalQuizzes averageScore bestScore streak rank'
     ).lean();
+    const QuizResult = mongoose.model('QuizResult');
+    const results = await QuizResult.find({ userId: req.user.id }).sort({ createdAt: -1 }).lean();
+    const scores = results.map(result => Number(result.stats?.percentage) || 0);
+    const totalQuizzes = results.length;
+    const averageScore = totalQuizzes
+      ? Math.round((scores.reduce((sum, score) => sum + score, 0) / totalQuizzes) * 10) / 10
+      : 0;
+    const bestScore = scores.length ? Math.max(...scores) : 0;
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const quizzesThisWeek = results.filter(result => new Date(result.createdAt) >= weekAgo).length;
+    const totalTime = results.reduce((sum, result) => sum + (Number(result.timing?.totalTimeSpent) || 0), 0);
 
     const stats = {
-      totalQuizzes: user.totalQuizzes || 0,
-      averageScore: user.averageScore || 0,
-      bestScore: user.bestScore || 0,
+      totalQuizzes,
+      averageScore,
+      bestScore,
       streak: user.streak || 0,
-      rank: user.rank || 'Beginner',
-      quizzesThisWeek: 0,
-      totalTime: 0,
+      rank: calculateRank(averageScore, totalQuizzes),
+      quizzesThisWeek,
+      totalTime,
       achievements: calculateBasicAchievements(user),
       recentQuizzes: [],
       subjectStats: {}

@@ -2,6 +2,7 @@
 const express   = require('express');
 const mongoose  = require('mongoose');
 const auth      = require('../middleware/auth');   // <-- your JWT middleware
+const User      = require('../models/User');
 const router    = express.Router();
 
 /* ------------------------------------------------------------------ */
@@ -121,6 +122,30 @@ router.post('/', auth, validatePayload, async (req, res) => {
       analytics: r.analytics || {}
     });
 
+    const previous = await User.findById(req.user.id);
+    if (previous) {
+      const percentage = Number(r.percentage) || 0;
+      const totalQuizzes = (previous.totalQuizzes || 0) + 1;
+      const averageScore = Math.round(
+        ((((previous.averageScore || 0) * (previous.totalQuizzes || 0)) + percentage) / totalQuizzes) * 10
+      ) / 10;
+      const bestScore = Math.max(previous.bestScore || 0, percentage);
+      let rank = 'Beginner';
+      if (averageScore >= 95 && totalQuizzes >= 20) rank = 'Master';
+      else if (averageScore >= 90 && totalQuizzes >= 15) rank = 'Expert';
+      else if (averageScore >= 85 && totalQuizzes >= 10) rank = 'Advanced+';
+      else if (averageScore >= 80 && totalQuizzes >= 7) rank = 'Advanced';
+      else if (averageScore >= 75 && totalQuizzes >= 5) rank = 'Intermediate+';
+      else if (averageScore >= 70 && totalQuizzes >= 3) rank = 'Intermediate';
+      else if (totalQuizzes >= 1) rank = 'Novice';
+
+      previous.totalQuizzes = totalQuizzes;
+      previous.averageScore = averageScore;
+      previous.bestScore = bestScore;
+      previous.rank = rank;
+      await previous.save();
+    }
+
     res.status(201).json({ success: true, id: doc._id });
   } catch (e) {
     console.error(e);
@@ -138,8 +163,10 @@ router.get('/user/:id', auth, async (req, res) => {
   if (req.params.id !== req.user.id.toString())
     return res.status(403).json({ error: 'Forbidden' });
 
-  const page  = +req.query.page  || 1;
-  const limit = +req.query.limit || 20;
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 20);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100)
+    return res.status(400).json({ error: 'Invalid pagination parameters' });
   const skip  = (page - 1) * limit;
 
   const [items, total] = await Promise.all([
@@ -148,7 +175,8 @@ router.get('/user/:id', auth, async (req, res) => {
     QuizResult.countDocuments({ userId: req.user.id })
   ]);
 
-  res.json({ items, total, page, totalPages: Math.ceil(total / limit) });
+  const totalPages = Math.ceil(total / limit);
+  res.json({ items, total, page, totalPages, hasNextPage: page < totalPages });
 });
 
 router.get('/user/:id/latest', auth, async (req, res) => {
