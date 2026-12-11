@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { renewPasswordSession } from '../schoolApi';
+import { API as API_BASE_URL, renewPasswordSession } from '../schoolApi';
 import '../styles/Profile.css';
 
 const Profile = ({ onError, onSuccess, onLogout }) => {
@@ -65,9 +65,6 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
     confirm: false,
     delete: false
   });
-
-  // API configuration
-  const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
   // FIXED: Simple auth headers
   const getAuthHeaders = useCallback(() => {
@@ -376,7 +373,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       statsLoadingRef.current = false;
       setStatsLoading(false);
     }
-  }, [user, API_BASE_URL, getAuthHeaders, navigate]);
+  }, [user, getAuthHeaders, navigate]);
 
   // FIXED: Simplified refresh function
   const refreshStats = useCallback(() => {
@@ -600,7 +597,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
     } finally {
       setSaving(false);
     }
-  }, [personalForm, validatePersonalForm, API_BASE_URL, getAuthHeaders, user, onSuccess, onError]);
+  }, [personalForm, validatePersonalForm, getAuthHeaders, user, onSuccess, onError]);
 
   const changePassword = useCallback(async () => {
     try {
@@ -655,7 +652,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
     } finally {
       setSaving(false);
     }
-  }, [securityForm, API_BASE_URL, getAuthHeaders, onSuccess, onError]);
+  }, [securityForm, getAuthHeaders, onSuccess, onError]);
 
   const savePreferences = useCallback(async () => {
     try {
@@ -690,7 +687,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
     } finally {
       setSaving(false);
     }
-  }, [preferences, API_BASE_URL, getAuthHeaders, onSuccess, onError]);
+  }, [preferences, getAuthHeaders, onSuccess, onError]);
 
   const isDeleteFormValid = useMemo(() => {
     return deleteForm.password.length >= 6 && 
@@ -748,7 +745,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       if (onError) onError(error);
       setSaving(false);
     }
-  }, [isDeleteFormValid, deleteForm.password, API_BASE_URL, getAuthHeaders, onLogout, navigate, onError]);
+  }, [isDeleteFormValid, deleteForm.password, getAuthHeaders, onLogout, navigate, onError]);
 
   const clearMessages = useCallback(() => {
     setMessage('');
@@ -861,18 +858,18 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
           <div className="profile-sidebar">
             <div className="profile-card">
               <div className="avatar-section">
-                <div className="avatar-container" onClick={handleAvatarClick}>
-                  <img 
-                    src={user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'User')}&background=667eea&color=fff&size=120`}
-                    alt={user?.name || 'User'}
-                    className="profile-avatar"
-                  />
-                  <div className="avatar-overlay">
+                <button type="button" className="avatar-container" aria-label="Change profile photo" onClick={handleAvatarClick}>
+                  {user?.avatar
+                    ? <img src={user.avatar} alt="" className="profile-avatar" />
+                    : <span className="profile-avatar profile-avatar-placeholder" aria-hidden="true">
+                      {user?.name?.trim().slice(0, 1).toUpperCase() || '?'}
+                    </span>}
+                  <span className="avatar-overlay" aria-hidden="true">
                     <i className="fas fa-camera"></i>
                     <span>Change Photo</span>
-                  </div>
-                  {saving && <div className="avatar-loading"><div className="spinner"></div></div>}
-                </div>
+                  </span>
+                  {saving && <span className="avatar-loading" aria-hidden="true"><span className="spinner"></span></span>}
+                </button>
                 <input
                   ref={fileInputRef}
                   type="file"

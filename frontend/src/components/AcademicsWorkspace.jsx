@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest } from '../schoolApi';
 
 const configs = {
@@ -126,7 +127,7 @@ export default function AcademicsWorkspace({ onClassesChange }) {
       {editing && <button type="button" disabled={busy} onClick={() => reset(resource)}>Cancel editing</button>}
       </fieldset>
     </form>
-    <section className="school-panel"><h2>{config.label}</h2><div className="school-table"><table>
+    <section className="school-panel"><h2>{config.label}</h2><WorkspaceTable label={config.label}>
       <thead><tr>{config.fields.map(([key, label]) => <th key={key}>{label}</th>)}<th>Actions</th></tr></thead>
       <tbody>{data[config.dataKey || resource].map(record => <tr key={record._id}>
         {config.fields.map(([key, , type]) => <td key={key}>{display(record, key, type)}</td>)}
@@ -134,11 +135,11 @@ export default function AcademicsWorkspace({ onClassesChange }) {
           {!['enrollments', 'teacher-assignments'].includes(resource) && <button disabled={busy} onClick={() => remove(record)}>Delete</button>}
           {resource === 'years' && <button disabled={busy || data.currentAcademicYearId === record._id} onClick={() => activate(record)}>{data.currentAcademicYearId === record._id ? 'Current year' : 'Set current'}</button>}
         </td></tr>)}</tbody>
-    </table></div>{!data[config.dataKey || resource].length && <p>No {config.label.toLowerCase()} have been added.</p>}</section>
+    </WorkspaceTable>{!data[config.dataKey || resource].length && <p>No {config.label.toLowerCase()} have been added.</p>}</section>
     <section className="school-panel"><h2>School audit history</h2><button disabled={busy} onClick={showAudit}>Load latest audit history</button>
-      {logs && <div className="school-table"><table><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Module</th><th>Changes</th></tr></thead><tbody>{logs.map(log => <tr key={log._id}>
+      {logs && <><WorkspaceTable label="Audit history"><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Module</th><th>Changes</th></tr></thead><tbody>{logs.map(log => <tr key={log._id}>
         <td>{new Date(log.createdAt).toLocaleString()}</td><td>{log.actorId?.name || 'Former member'}</td><td>{log.action}</td><td>{log.entity}</td><td><details><summary>View saved change</summary><pre>{JSON.stringify({ before: log.before, after: log.after }, null, 2)}</pre></details></td>
-      </tr>)}</tbody></table>{!logs.length && <p>No audit records yet.</p>}</div>}
+      </tr>)}</tbody></WorkspaceTable>{!logs.length && <p>No audit records yet.</p>}</>}
     </section>
   </section>;
 }

@@ -21,7 +21,9 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
   'http://127.0.0.1:3000',
-  'http://127.0.0.1:3001'
+  'http://127.0.0.1:3001',
+  // The React development proxy rewrites Origin to its upstream URL.
+  ...(process.env.NODE_ENV === 'production' ? [] : ['http://127.0.0.1:5000'])
 ];
 
 // Remove any undefined origins
@@ -84,8 +86,6 @@ app.use('/data', express.static(path.join(__dirname, 'data'), {
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
       maxPoolSize: 10,

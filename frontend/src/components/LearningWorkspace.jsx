@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest } from '../schoolApi';
 
 const dateTimeField = value => {
@@ -171,10 +172,10 @@ export default function LearningWorkspace({ role, students = [], initialStudentI
     {review && submissions && <section className="school-panel"><h3>Submissions: {review.title}</h3>
       <button disabled={busy} onClick={() => perform(() => loadSubmissions(review, submissions.page))}>Reload submissions</button>
       {!submissions.total && <p>No responses submitted yet.</p>}
-      <div className="school-table"><table><thead><tr><th>Student</th><th>Status</th><th>Response</th><th>Marks / {review.totalMarks}</th><th>Feedback</th><th>Action</th></tr></thead><tbody>{submissions.records.map(item => <tr key={item._id}>
+      <WorkspaceTable label="Homework submissions"><thead><tr><th>Student</th><th>Status</th><th>Response</th><th>Marks / {review.totalMarks}</th><th>Feedback</th><th>Action</th></tr></thead><tbody>{submissions.records.map(item => <tr key={item._id}>
         <td>{item.studentId?.name || 'Former student'}</td><td>{item.status}</td><td><details><summary>Read response</summary><p className="school-long-text">{item.textResponse}</p></details></td><td>{item.marks ?? 'Not evaluated'}</td><td className="school-long-text">{item.feedback}</td>
         <td><button disabled={busy} onClick={() => setEvaluation({ id: item._id, revision: item.__v, marks: item.marks ?? '', feedback: item.feedback || '', status: 'evaluated', name: item.studentId?.name || 'Former student' })}>Evaluate</button></td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></WorkspaceTable>
       <Pages report={submissions} busy={busy} onChange={page => perform(() => loadSubmissions(review, page))} />
       {evaluation && <form className="school-form" onSubmit={evaluate}><h4>Evaluate {evaluation.name}</h4><fieldset disabled={busy} className="school-request-fields">
         <label>Evaluation status<select value={evaluation.status} onChange={event => setEvaluation({ ...evaluation, status: event.target.value })}><option value="evaluated">Evaluated</option><option value="resubmission">Request resubmission</option></select></label>

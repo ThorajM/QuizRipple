@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { currencyDigits, formatMinorMoney, parseMinorMoney, schoolCurrencies, schoolRequest } from '../schoolApi';
 import FinanceTransactionForm from './FinanceTransactionForm';
 
@@ -131,13 +132,13 @@ export default function FinanceWorkspace({ role, students = [], initialStudentId
         </form>
       </>}
       {admin && ['setup', 'invoices'].includes(view) && <section className="school-panel"><h3>Saved class fee plans</h3>
-        <div className="school-table"><table><thead><tr><th>Plan / class</th><th>Amount / due date</th><th>Status</th><th>Action</th></tr></thead><tbody>{plans?.records.map(record => <tr key={record._id}>
+        <WorkspaceTable label="Fee plans"><thead><tr><th>Plan / class</th><th>Amount / due date</th><th>Status</th><th>Action</th></tr></thead><tbody>{plans?.records.map(record => <tr key={record._id}>
           <td>{record.name}<br />{className(record.classId)}</td><td>{formatMinorMoney(record.totalMinor, record.currency)}<br />{record.dueOn}</td><td>{record.status}</td>
           <td><button onClick={() => {
             setView('setup'); setPlanEdit(record); setPlan(Object.fromEntries(Object.keys(planBlank).map(key => [key, record[key]])));
             setItems(record.items.map(item => ({ categoryId: item.categoryId, name: item.name, amount: (item.amountMinor / 10 ** currencyDigits(record.currency)).toFixed(currencyDigits(record.currency)) })));
           }}>Edit plan: {record.name}</button></td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></WorkspaceTable>
         {!plans?.records.length && <p>No fee plans saved. Open Fee setup to create categories and a class plan.</p>}
         <Pages data={plans} name="plan" onPage={page => perform(async () => { setIssue({ ...issue, planId: '' }); await refresh(data?.page || 1, categories?.page || 1, page); })} />
       </section>}
@@ -185,10 +186,10 @@ export default function FinanceWorkspace({ role, students = [], initialStudentId
         </div>
           {data?.summary.map(row => <p key={row._id}>{row._id}: {row.count} matching invoices; non-void charges {formatMinorMoney(row.invoicedMinor, row._id)}; net received {formatMinorMoney(row.netPaidMinor, row._id)}; outstanding {formatMinorMoney(row.balanceMinor, row._id)}.</p>)}
           {data && !data.records.length && <p>No invoices match this selection.</p>}
-          <div className="school-table"><table><thead><tr><th>Invoice / student</th><th>Due / status</th><th>Charges / balance</th><th>Details</th></tr></thead><tbody>{data?.records.map(record => <tr key={record._id}>
+          <WorkspaceTable label="Fee invoices"><thead><tr><th>Invoice / student</th><th>Due / status</th><th>Charges / balance</th><th>Details</th></tr></thead><tbody>{data?.records.map(record => <tr key={record._id}>
             <td>{record.invoiceNumber}<br />{record.snapshot.studentName}</td><td>{record.dueOn}<br />{record.paymentStatus}</td><td>{formatMinorMoney(record.totalMinor, record.currency)}<br />Balance: {formatMinorMoney(record.balanceMinor, record.currency)}</td>
             <td><button onClick={() => perform(async () => { setDetail(await readInvoice(record._id)); setVoidReason(''); })}>Open invoice: {record.invoiceNumber}</button></td>
-          </tr>)}</tbody></table></div>
+          </tr>)}</tbody></WorkspaceTable>
           <Pages data={data} name="invoice" onPage={page => perform(() => refresh(page))} />
         </section>
         {detail && <section className="school-panel school-long-text"><h3>Invoice {detail.invoiceNumber}</h3>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import AttendanceWorkspace from './AttendanceWorkspace';
 import LearningWorkspace from './LearningWorkspace';
 import TimetableWorkspace from './TimetableWorkspace';
@@ -99,8 +100,8 @@ export default function ParentPortal({ onLogout }) {
           {ChildWorkspace && <ChildWorkspace key={childId} role="parent" students={[selectedChild]} initialStudentId={childId} />}
           {view === 'progress' && <section className="school-panel"><h2>{selectedChild.name}: assessment progress</h2>
             {!savedProgress ? <p role="status">Loading saved results...</p> : savedProgress.error ? <><p role="alert" className="school-message error">{savedProgress.error}</p><button onClick={() => setRetryProgress(value => value + 1)}>Retry saved results</button></> : savedProgress.submissions.length
-              ? <div className="school-table"><table><thead><tr><th>Test</th><th>Subject</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{savedProgress.submissions.map(item =>
-                <tr key={item._id}><td>{item.quizId?.title || 'Assessment'}</td><td>{item.quizId?.subject}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Needs review'}</td><td>{new Date(item.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>
+              ? <WorkspaceTable label="Assessment progress"><thead><tr><th>Test</th><th>Subject</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{savedProgress.submissions.map(item =>
+                <tr key={item._id}><td>{item.quizId?.title || 'Assessment'}</td><td>{item.quizId?.subject}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Needs review'}</td><td>{new Date(item.submittedAt).toLocaleString()}</td></tr>)}</tbody></WorkspaceTable>
               : <p className="school-empty">No submitted assessments yet.</p>}
           </section>}
         </>}

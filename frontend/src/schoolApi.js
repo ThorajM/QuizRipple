@@ -1,4 +1,4 @@
-export const API = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+export const API = (process.env.REACT_APP_API_URL || '').trim().replace(/\/+$/, '');
 
 export async function schoolRequest(path, { body, ...options } = {}) {
   const response = await fetch(`${API}${path}`, {

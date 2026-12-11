@@ -24,7 +24,7 @@ jest.mock('react-router-dom', () => ({
     }];
   }
 }), { virtual: true });
-jest.mock('../schoolApi', () => ({ schoolRequest: jest.fn() }));
+jest.mock('../schoolApi', () => ({ API: '', schoolRequest: jest.fn() }));
 jest.mock('./AcademicsWorkspace', () => () => <h2>Academic configuration</h2>);
 jest.mock('./AttendanceWorkspace', () => ({ initialStudentId }) => <h2>Attendance for {initialStudentId}</h2>);
 jest.mock('./LearningWorkspace', () => () => null);
@@ -49,7 +49,7 @@ function location(search) {
 function school(role = 'admin') {
   global.fetch = jest.fn(async url => ({
     ok: true, json: async () => {
-      const path = new URL(url).pathname;
+      const path = new URL(url, window.location.origin).pathname;
       if (path === '/api/school/me') return { user: { id: 'member', name: 'School Member', role }, school: { name: 'Verified School', code: 'SCHOOL', teacherJoinCode: 'TEACHER', studentJoinCode: 'STUDENT' } };
       if (path === '/api/school/overview') return { counts: { teachers: 1, students: 1, quizzes: 1, assignments: 1 }, announcements: [] };
       if (path === '/api/academics') return { classes: [], years: [] };

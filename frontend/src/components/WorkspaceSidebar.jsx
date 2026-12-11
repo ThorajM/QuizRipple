@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SchoolMark } from './SchoolSphereLanding';
 
@@ -22,16 +22,25 @@ export function WorkspaceIcon({ name = 'overview' }) {
 export default function WorkspaceSidebar({ title, subtitle, onOverview, onLogout, children }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  return <aside className="school-sidebar" data-open={open}>
+  const menuId = useId();
+  const menuToggle = useRef(null);
+  const closeMenu = () => {
+    if (!open) return;
+    setOpen(false);
+    menuToggle.current?.focus();
+  };
+  return <aside className="school-sidebar" data-open={open} onKeyDown={event => {
+    if (event.key === 'Escape') closeMenu();
+  }}>
     <div className="workspace-sidebar-top">
       <button className="school-brand" onClick={() => { onOverview(); setOpen(false); }}>
         <span className="workspace-brand-icon"><SchoolMark /></span>
         <span className="workspace-brand-copy"><strong>{title}</strong><span>{subtitle}</span></span>
       </button>
-      <button className="workspace-menu-toggle" aria-expanded={open} aria-label={open ? 'Close workspace menu' : 'Open workspace menu'} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+      <button className="workspace-menu-toggle" ref={menuToggle} aria-controls={menuId} aria-expanded={open} aria-label={open ? 'Close workspace menu' : 'Open workspace menu'} onClick={() => setOpen(previous => !previous)}>{open ? 'Close' : 'Menu'}</button>
     </div>
-    <div className="workspace-sidebar-body">
-      <nav aria-label="Workspace navigation" onClick={event => { if (event.target.closest('button')) setOpen(false); }}>{children}</nav>
+    <div className="workspace-sidebar-body" id={menuId}>
+      <nav aria-label="Workspace navigation" onClick={event => { if (event.target.closest('button')) closeMenu(); }}>{children}</nav>
       <div className="workspace-sidebar-footer">
         <button className="school-home" onClick={() => navigate('/')}><span aria-hidden="true">←</span> SchoolSphere home</button>
         <button className="school-home" onClick={onLogout}>Sign out <span aria-hidden="true">↗</span></button>

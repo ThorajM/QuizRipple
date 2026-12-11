@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { SchoolIllustration, SchoolMark } from './SchoolSphereLanding';
+import { API } from '../schoolApi';
 import '../styles/SignIn.css';
 import '../styles/RecoveryAuth.css';
 
@@ -13,7 +14,6 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const API = process.env.REACT_APP_API_URL || 'http://localhost:5000';
   const validToken = /^[a-f0-9]{64}$/.test(token || '');
   const byteLength = text => new Blob([text]).size;
   const passwordError = !form.password

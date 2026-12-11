@@ -128,6 +128,8 @@
 .school-message.error { background: #fff1ed; border-color: #efd4ca; color: #8d392b; }
 .school-badge { display: inline-block; border: 1px solid #d7e3ca; background: #edf4e5; color: #386132; padding: 4px 9px; border-radius: 5px; font-size: 11px; white-space: nowrap; }
 .school-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--school-border); border-radius: 8px; margin-top: 12px; }
+.school-table-hint { margin: 12px 0 6px; color: var(--school-muted); font-size: 12px; }
+.school-table-hint + .school-table { margin-top: 0; }
 .school-table table { width: 100%; border-collapse: collapse; }
 .school-table th, .school-table td { text-align: left; padding: 14px; border-bottom: 1px solid #e7e9df; font-size: 12px; vertical-align: top; }
 .school-table th { background: #f2f4eb; color: #637167; font-size: 10px; font-weight: 650; letter-spacing: .4px; }
@@ -198,7 +200,11 @@
   .workspace-menu-toggle { display: inline-flex; border-color: #6a8067; background: transparent; color: #f8f7f2; font-size: 12px; padding: 8px 14px; }
   .workspace-sidebar-body { display: none; }
   .school-sidebar[data-open="true"] .workspace-sidebar-body { display: flex; padding-top: 25px; }
-  .school-sidebar nav { max-height: 60dvh; }
+  .school-sidebar nav { max-height: 55vh; max-height: 55dvh; }
+  .workspace-menu-toggle, .school-sidebar nav button, .workspace-sidebar-footer button,
+  .school-content button, .school-test button, .school-test article label { min-height: 44px; }
+  .school-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+  .school-test :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }
   .school-content { padding: 26px 22px 40px; }
   .school-header { margin-bottom: 22px; padding-bottom: 21px; }
   .workspace-welcome { padding: 24px; }

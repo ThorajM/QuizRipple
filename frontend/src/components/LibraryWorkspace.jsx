@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest, schoolCurrencies as currencies, currencyDigits as digits, formatMinorMoney as money } from '../schoolApi';
 
 const emptyBook = { title: '', author: '', isbn: '', publisher: '', category: '', quantity: 1, status: 'active' };
@@ -109,7 +110,7 @@ export default function LibraryWorkspace({ role, students = [], initialStudentId
     {busy && !data && <p>Loading library...</p>}
     {data?.legacyCount > 0 && <p role="status">{data.legacyCount} older loan records require administrator reconciliation and are not included in this validated history.</p>}
     {data && !data.records.length && <p>No {mode === 'books' ? 'library titles' : 'borrowing records'} match this selection.</p>}
-    {data && <div className="school-table"><table><thead><tr>{(mode === 'books' ? ['Title', 'Author / ISBN', 'Category / publisher', 'Copies available', 'Status'] : ['Book', 'Borrower', 'Issued (your local time)', 'Due date', 'Status', 'Overdue days', 'Calculated fine']).map(label => <th key={label}>{label}</th>)}{admin && <th>Actions</th>}</tr></thead><tbody>
+    {data && <WorkspaceTable label={mode === 'books' ? 'Library catalogue' : 'Borrowing history'}><thead><tr>{(mode === 'books' ? ['Title', 'Author / ISBN', 'Category / publisher', 'Copies available', 'Status'] : ['Book', 'Borrower', 'Issued (your local time)', 'Due date', 'Status', 'Overdue days', 'Calculated fine']).map(label => <th key={label}>{label}</th>)}{admin && <th>Actions</th>}</tr></thead><tbody>
       {data.records.map(record => <tr key={record._id}>{mode === 'books' ? <>
         <td>{record.title}</td><td>{record.author}<br />{record.isbn}</td><td>{record.category}<br />{record.publisher}</td>
         <td>{record.requiresReview ? 'Review required' : `${record.availableCopies} / ${record.quantity}`}{record.pendingCount > 0 && <p>Circulation synchronization pending</p>}</td><td>{record.status || 'Review required'}</td>
@@ -120,7 +121,7 @@ export default function LibraryWorkspace({ role, students = [], initialStudentId
           await schoolRequest(`/api/library/books/${record.bookId._id}/loans/${record._id}/return`, { method: 'POST', body: {} }); await load(data.page);
         }, 'Book returned. Stock and final calculated fine saved.')}>Record book return</button>}</td>}
       </>}</tr>)}
-    </tbody></table></div>}
+    </tbody></WorkspaceTable>}
     {data && <div className="school-module-tabs"><button disabled={busy || data.page <= 1} onClick={() => perform(() => load(data.page - 1))}>Previous library page</button><span>Page {data.page} of {data.totalPages}</span><button disabled={busy || data.page >= data.totalPages} onClick={() => perform(() => load(data.page + 1))}>Next library page</button></div>}
   </section>;
 }

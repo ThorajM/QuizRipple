@@ -224,6 +224,8 @@
 }
 
 @media (max-width: 700px) {
+  .ss-recovery-form input { font-size: 16px; }
+  .ss-recovery-password button { min-height: 44px; }
   .ss-recovery {
     grid-template-columns: 1fr;
   }
@@ -232,7 +234,7 @@
     height: 84px;
     padding: 22px 24px;
   }
-  .ss-recovery-story-copy,
+  .ss-recovery-copy,
   .ss-recovery-story .campus-art {
     display: none;
   }

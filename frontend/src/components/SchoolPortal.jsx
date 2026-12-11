@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { useNavigate } from 'react-router-dom';
 import AcademicsWorkspace from './AcademicsWorkspace';
 import AttendanceWorkspace from './AttendanceWorkspace';
@@ -15,10 +16,10 @@ import AssessmentAttempt from './AssessmentAttempt';
 import { SchoolMark } from './SchoolSphereLanding';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
+import { API } from '../schoolApi';
 import '../styles/SchoolPortal.css';
 import '../styles/SchoolEnrollment.css';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 const headers = (json = true) => {
   const token = localStorage.getItem('authToken');
   return { Authorization: `Bearer ${token}`, ...(json ? { 'Content-Type': 'application/json' } : {}) };
@@ -486,7 +487,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
               <button className="school-primary" disabled={busy}>{editingPerson ? 'Save account' : 'Create account'}</button>
               {editingPerson && <button type="button" onClick={() => { setEditingPerson(null); setPersonForm({ name: '', email: '', password: '', role: 'student', className: '' }); }}>Cancel editing</button>}
             </form>
-            <section className="school-panel"><h2>School members</h2><p>Email verification and administrator membership approval are separate requirements.</p><div className="school-table"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Class</th><th>Status</th><th>Email verification</th><th>Actions</th></tr></thead><tbody>{people.map(person => <tr key={person._id}><td>{person.name}</td><td>{person.email}</td><td>{person.role}</td><td>{person.className || '—'}</td><td>{person.isActive === false ? 'Inactive' : 'Active'}</td><td>{person.emailVerifiedAt ? 'Confirmed' : person.emailVerificationRequired ? 'Required before sign-in' : 'Not recorded'}</td><td>{person.role !== 'admin' && <><button disabled={busy} onClick={() => { setEditingPerson(person._id); setPersonForm({ name: person.name, email: person.email, role: person.role, className: person.className || '', password: '' }); }}>Edit</button><button disabled={busy} onClick={() => togglePerson(person)}>{person.isActive === false ? 'Reactivate' : 'Deactivate'}</button></>}</td></tr>)}</tbody></table></div></section>
+            <section className="school-panel"><h2>School members</h2><p>Email verification and administrator membership approval are separate requirements.</p><WorkspaceTable label="School members"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Class</th><th>Status</th><th>Email verification</th><th>Actions</th></tr></thead><tbody>{people.map(person => <tr key={person._id}><td>{person.name}</td><td>{person.email}</td><td>{person.role}</td><td>{person.className || '—'}</td><td>{person.isActive === false ? 'Inactive' : 'Active'}</td><td>{person.emailVerifiedAt ? 'Confirmed' : person.emailVerificationRequired ? 'Required before sign-in' : 'Not recorded'}</td><td>{person.role !== 'admin' && <><button disabled={busy} onClick={() => { setEditingPerson(person._id); setPersonForm({ name: person.name, email: person.email, role: person.role, className: person.className || '', password: '' }); }}>Edit</button><button disabled={busy} onClick={() => togglePerson(person)}>{person.isActive === false ? 'Reactivate' : 'Deactivate'}</button></>}</td></tr>)}</tbody></WorkspaceTable></section>
             <form className="school-panel school-form" onSubmit={saveParentLink}>
               <h2>Verify parent-child access</h2><p>Only link a parent after your school has verified their relationship to the student.</p>
               <label>Parent<select required value={parentLink.parentId} onChange={e => setParentLink({ ...parentLink, parentId: e.target.value })}><option value="">Select parent</option>{people.filter(person => person.role === 'parent').map(person => <option key={person._id} value={person._id}>{person.name} ({person.email})</option>)}</select></label>
@@ -536,9 +537,9 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
           </>
         )}
 
-        {tab === 'submissions' && canManage && <section className="school-panel"><h2>Student submissions</h2><div className="school-table"><table><thead><tr><th>Student</th><th>Class</th><th>Quiz</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{submissions.map(item => <tr key={item._id}><td>{item.studentId?.name}</td><td>{item.studentId?.className || '—'}</td><td>{item.quizId?.title}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Review'}</td><td>{new Date(item.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>{!submissions.length && <p className="school-empty">No submissions.</p>}</section>}
+        {tab === 'submissions' && canManage && <section className="school-panel"><h2>Student submissions</h2><WorkspaceTable label="Student submissions"><thead><tr><th>Student</th><th>Class</th><th>Quiz</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{submissions.map(item => <tr key={item._id}><td>{item.studentId?.name}</td><td>{item.studentId?.className || '—'}</td><td>{item.quizId?.title}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Review'}</td><td>{new Date(item.submittedAt).toLocaleString()}</td></tr>)}</tbody></WorkspaceTable>{!submissions.length && <p className="school-empty">No submissions.</p>}</section>}
 
-        {tab === 'progress' && <section className="school-panel"><h2>{role === 'student' ? 'My progress' : 'School progress'}</h2><div className="school-table"><table><thead><tr>{role !== 'student' && <th>Student</th>}<th>Quiz</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{progress.map(item => <tr key={item._id}>{role !== 'student' && <td>{item.studentId?.name}</td>}<td>{item.quizId?.title}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Needs review'}</td><td>{new Date(item.submittedAt).toLocaleDateString()}</td></tr>)}</tbody></table></div>{!progress.length && <p className="school-empty">Progress will appear after tests are submitted.</p>}</section>}
+        {tab === 'progress' && <section className="school-panel"><h2>{role === 'student' ? 'My progress' : 'School progress'}</h2><WorkspaceTable label="Assessment progress"><thead><tr>{role !== 'student' && <th>Student</th>}<th>Quiz</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{progress.map(item => <tr key={item._id}>{role !== 'student' && <td>{item.studentId?.name}</td>}<td>{item.quizId?.title}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Needs review'}</td><td>{new Date(item.submittedAt).toLocaleDateString()}</td></tr>)}</tbody></WorkspaceTable>{!progress.length && <p className="school-empty">Progress will appear after tests are submitted.</p>}</section>}
 
         {tab === 'announcements' && <NoticesWorkspace role={user.role} />}
       </section>

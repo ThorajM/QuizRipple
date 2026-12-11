@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { API, localDate, schoolRequest } from '../schoolApi';
 
 const statuses = ['present', 'absent', 'late', 'half-day', 'leave'];
@@ -97,19 +98,19 @@ export default function AttendanceWorkspace({ role, students = [], initialStuden
       <fieldset disabled={busy} className="school-request-fields">
       {!roster.length ? <p>No active enrolled students in this section.</p> : <>
         <button type="button" disabled={busy} onClick={() => setEntries(previous => Object.fromEntries(Object.entries(previous).map(([id, entry]) => [id, { ...entry, status: 'present' }])))}>Mark all present</button>
-        <div className="school-table"><table><thead><tr><th>Roll</th><th>Student</th><th>Status</th><th>Remarks</th></tr></thead><tbody>{roster.map(student => <tr key={student.id}>
+        <WorkspaceTable label="Daily attendance register"><thead><tr><th>Roll</th><th>Student</th><th>Status</th><th>Remarks</th></tr></thead><tbody>{roster.map(student => <tr key={student.id}>
           <td>{student.rollNumber}</td><td>{student.name}</td><td><select required aria-label={`Attendance for ${student.name}`} value={entries[student.id]?.status || ''} onChange={event => setEntries(previous => ({ ...previous, [student.id]: { ...previous[student.id], status: event.target.value } }))}><option value="">Select status</option>{statuses.map(status => <option key={status} value={status}>{status}</option>)}</select></td>
           <td><input maxLength={300} aria-label={`Remarks for ${student.name}`} value={entries[student.id]?.remarks || ''} onChange={event => setEntries(previous => ({ ...previous, [student.id]: { ...previous[student.id], remarks: event.target.value } }))} /></td>
-        </tr>)}</tbody></table></div><button className="school-primary" disabled={busy}>Save attendance register</button>
+        </tr>)}</tbody></WorkspaceTable><button className="school-primary" disabled={busy}>Save attendance register</button>
       </>}
       </fieldset>
     </form>}
     {mode === 'report' && report && <section className="school-panel"><h3>Attendance report</h3>
       <p>{report.total} saved records. {Object.entries(report.counts).map(([status, count]) => `${status}: ${count}`).join(' | ')}</p>
       <button disabled={busy || !report.total} onClick={download}>Download filtered CSV</button>
-      <div className="school-table"><table><thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Section</th><th>Status</th><th>Remarks</th></tr></thead><tbody>{report.records.map(item => <tr key={item._id}>
+      <WorkspaceTable label="Attendance report"><thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Section</th><th>Status</th><th>Remarks</th></tr></thead><tbody>{report.records.map(item => <tr key={item._id}>
         <td>{item.date}</td><td>{item.studentId?.name}</td><td>{item.classId?.name}</td><td>{item.sectionId?.name}</td><td>{item.status}</td><td>{item.remarks}</td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></WorkspaceTable>
       {!report.total ? <p>No attendance records match this period.</p> : <div className="school-module-tabs"><button disabled={busy || report.page <= 1} onClick={() => loadReport(report.page - 1)}>Previous page</button><span>Page {report.page} of {report.totalPages}</span><button disabled={busy || report.page >= report.totalPages} onClick={() => loadReport(report.page + 1)}>Next page</button></div>}
     </section>}
   </section>;

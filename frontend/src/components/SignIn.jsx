@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SchoolIllustration, SchoolMark } from './SchoolSphereLanding';
+import { API } from '../schoolApi';
 import '../styles/SignIn.css';
 
 export default function SignIn({ onSuccess }) {
@@ -14,7 +15,7 @@ export default function SignIn({ onSuccess }) {
     setError('');
     setBusy(true);
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/auth/signin`, {
+      const response = await fetch(`${API}/api/auth/signin`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.email.trim().toLowerCase(), password: form.password })
       });

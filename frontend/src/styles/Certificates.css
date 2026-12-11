@@ -1,7 +1,7 @@
 .certificate-page{max-width:900px;margin:32px auto;padding:20px;color:#18213a;overflow-wrap:anywhere}
 .certificate-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
-.certificate-toolbar label{display:grid;gap:6px;max-width:100%}
-.certificate-toolbar input{padding:10px;box-sizing:border-box;max-width:100%;width:340px}
+.certificate-toolbar label{display:grid;gap:6px;flex:0 1 340px;min-width:0}
+.certificate-toolbar input{padding:10px;box-sizing:border-box;min-width:0;width:100%}
 .certificate-toolbar button{padding:10px 16px;cursor:pointer}
 .certificate-sheet{padding:40px;border:2px solid #53618a;background:white;box-shadow:0 6px 30px #18213a12}
 .certificate-sheet header{text-align:center;border-bottom:1px solid #dce1ed;margin-bottom:28px;padding-bottom:16px}
@@ -9,7 +9,7 @@
 .certificate-body{white-space:pre-wrap;line-height:1.9;margin:32px 0}
 .certificate-sheet footer{margin-top:48px;break-inside:avoid;font-size:14px}
 .certificate-revoked{font-size:22px;font-weight:bold;color:#a12d2d;border:2px solid currentColor;padding:16px}
-@media(max-width:600px){.certificate-page{margin:0;padding:16px}.certificate-sheet{padding:20px}}
+@media(max-width:600px){.certificate-page{margin:0;padding:16px}.certificate-sheet{padding:20px}.certificate-toolbar input{font-size:16px}.certificate-toolbar button{min-height:44px}}
 @media print{
   @page{size:A4;margin:12mm}
   .certificate-toolbar,.global-alert{display:none!important}

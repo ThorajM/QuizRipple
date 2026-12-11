@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest } from '../schoolApi';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
@@ -65,11 +66,11 @@ export default function PlatformPortal({ onSuccess, onLogout }) {
             <button className="school-primary" disabled={busy}>Search</button>
             {search && <button type="button" disabled={busy} onClick={() => { setDraft(''); setView('overview', { search: null }); }}>Clear search</button>}
           </form>
-          {current && <div className="school-table"><table><thead><tr><th>School</th><th>School ID</th><th>Code</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          {current && <><WorkspaceTable label="School directory"><thead><tr><th>School</th><th>School ID</th><th>Code</th><th>Status</th><th>Action</th></tr></thead><tbody>
             {current.schools.map(school => <tr key={school._id}><td><strong>{school.name}</strong></td><td>{school._id}</td><td>{school.code}</td><td><span className="school-badge">{school.status}</span></td><td>
               <button disabled={loading || busy || Boolean(error)} onClick={() => changeStatus(school, school.status === 'active' ? 'inactive' : 'active')}>{school.status === 'active' ? 'Suspend' : 'Reactivate'}</button>
             </td></tr>)}
-          </tbody></table>{!current.schools.length && !loading && !error && <p className="school-empty">{search ? 'No saved schools match this search.' : 'No schools have registered yet.'}</p>}</div>}
+          </tbody></WorkspaceTable>{!current.schools.length && !loading && !error && <p className="school-empty">{search ? 'No saved schools match this search.' : 'No schools have registered yet.'}</p>}</>}
         </section>
       </>}
     </section>

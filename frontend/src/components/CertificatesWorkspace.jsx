@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest } from '../schoolApi';
 
 const types = ['bonafide', 'transfer', 'character', 'course', 'achievement'];
@@ -86,9 +87,9 @@ export default function CertificatesWorkspace({ role, students = [], initialStud
       {templates && <section className="school-panel">
         <h3>Saved templates</h3>
         {!templates.records.length && <p>No templates saved. Create a template before issuing a certificate.</p>}
-        <div className="school-table"><table><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody>{templates.records.map(record => <tr key={record._id}>
+        <WorkspaceTable label="Certificate templates"><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody>{templates.records.map(record => <tr key={record._id}>
           <td>{record.name}</td><td>{record.type}</td><td>{record.status}</td><td><button disabled={busy} onClick={() => { setEditing(record); setForm(Object.fromEntries(Object.keys(emptyTemplate).map(key => [key, record[key]]))); }}>Edit template</button></td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></WorkspaceTable>
         <div className="school-module-tabs"><button disabled={busy || templates.page <= 1} onClick={() => perform(async () => { setIssueForm({ ...issueForm, templateId: '' }); await load(data?.page || 1, templates.page - 1); })}>Previous template page</button><span>Template page {templates.page} of {templates.totalPages}</span><button disabled={busy || templates.page >= templates.totalPages} onClick={() => perform(async () => { setIssueForm({ ...issueForm, templateId: '' }); await load(data?.page || 1, templates.page + 1); })}>Next template page</button></div>
       </section>}
       <form className="school-panel school-form" onSubmit={issue}>
@@ -119,12 +120,12 @@ export default function CertificatesWorkspace({ role, students = [], initialStud
     {data && <>
       <h3>Issued certificate register</h3>
       {!data.records.length && <p>No certificates match this selection.</p>}
-      <div className="school-table"><table><thead><tr><th>Number</th><th>Student</th><th>Title / type</th><th>Issue date</th><th>Status</th><th>Actions</th></tr></thead><tbody>{data.records.map(record => <tr key={record._id}>
+      <WorkspaceTable label="Issued certificates"><thead><tr><th>Number</th><th>Student</th><th>Title / type</th><th>Issue date</th><th>Status</th><th>Actions</th></tr></thead><tbody>{data.records.map(record => <tr key={record._id}>
         <td>{record.certificateNumber}</td><td>{record.snapshot.studentName}</td><td>{record.snapshot.title}<br />{record.type}</td><td>{record.issueDate.slice(0, 10)}</td><td>{record.status}</td>
         <td><a href={`/certificates/records/${record._id}${role === 'parent' ? `?studentId=${record.studentId}` : ''}`} target="_blank" rel="noopener noreferrer">Open saved certificate</a>
           {admin && record.status === 'issued' && <button disabled={busy} onClick={() => { setRevoking(record); setReason(''); }}>Revoke certificate</button>}
         </td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></WorkspaceTable>
       <div className="school-module-tabs"><button disabled={busy || data.page <= 1} onClick={() => perform(() => load(data.page - 1, templates?.page || 1))}>Previous certificate page</button><span>Certificate page {data.page} of {data.totalPages}</span><button disabled={busy || data.page >= data.totalPages} onClick={() => perform(() => load(data.page + 1, templates?.page || 1))}>Next certificate page</button></div>
     </>}
   </section>;

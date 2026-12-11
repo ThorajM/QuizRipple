@@ -256,7 +256,7 @@ export default function App() {
         {/* Global Alerts */}
         {globalSuccess && (
           <div className="global-alert global-success">
-            <div className="alert-content">
+            <div className="alert-content" role="status">
               <i className="fas fa-check-circle"></i>
               <span>{globalSuccess}</span>
             </div>
@@ -272,7 +272,7 @@ export default function App() {
         
         {globalError && (
           <div className="global-alert global-error">
-            <div className="alert-content">
+            <div className="alert-content" role="alert">
               <i className="fas fa-exclamation-circle"></i>
               <span>{globalError}</span>
             </div>

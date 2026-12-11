@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest } from '../schoolApi';
 import ExamEditor from './ExamEditor';
 import ExamAttempt from './ExamAttempt';
@@ -144,14 +145,14 @@ export default function ExamsWorkspace({ role, students = [], initialStudentId =
     </section>}
     {data && view === 'papers' && <section className="school-panel"><h2>Scheduled examination register</h2>
       {!!data.legacyCount && <p role="alert">{data.legacyCount} older unvalidated examination record(s) are retained but are not usable in this workflow. Review the original records and explicitly recreate validated papers.</p>}
-      {data.records.length ? <div className="school-table"><table><thead><tr><th>Paper</th><th>Class / subject</th><th>Window / duration</th><th>Status</th><th>Action</th></tr></thead>
+      {data.records.length ? <WorkspaceTable label="Examination papers"><thead><tr><th>Paper</th><th>Class / subject</th><th>Window / duration</th><th>Status</th><th>Action</th></tr></thead>
         <tbody>{data.records.map(record => <tr key={record._id}><td>{record.title}<br />{record.maximumMarks} marks; pass {record.passingMarks}</td>
           <td>{record.classId?.name} {record.sectionId?.name}<br />{record.subjectId?.name}</td>
           <td>{when(record.startAt)} - {when(record.endAt)}<br />{record.durationMinutes} minutes</td>
           <td>{record.status}{record.attempt && <><br />Attempt: {record.attempt.status}{record.attempt.resultPublishedAt && ' / result published'}</>}</td>
           <td>{staff ? <button disabled={busy} onClick={() => openPaper(record)}>Manage paper</button> : <button disabled={busy} onClick={() => {
             setInstructions(record); setError('');
-          }}>{record.attempt ? 'Resume or review saved attempt' : 'Read instructions'}</button>}</td></tr>)}</tbody></table></div> : <p>No examinations are available for this account.</p>}
+          }}>{record.attempt ? 'Resume or review saved attempt' : 'Read instructions'}</button>}</td></tr>)}</tbody></WorkspaceTable> : <p>No examinations are available for this account.</p>}
       <Pages data={data} busy={busy} onPage={page => perform(() => load(page))} />
     </section>}
     {instructions && !staff && view === 'papers' && <section className="school-panel">
@@ -164,11 +165,11 @@ export default function ExamsWorkspace({ role, students = [], initialStudentId =
       }}>{instructions.attempt ? 'Open saved attempt' : 'Start examination now'}</button>
     </section>}
     {staff && editor && attempts && <section className="school-panel"><h2>{editor.record.title}: attempt register</h2>
-      {attempts.records.length ? <div className="school-table"><table><thead><tr><th>Student</th><th>Status</th><th>Confirmed score</th><th>Action</th></tr></thead><tbody>
+      {attempts.records.length ? <WorkspaceTable label="Examination sittings"><thead><tr><th>Student</th><th>Status</th><th>Confirmed score</th><th>Action</th></tr></thead><tbody>
         {attempts.records.map(record => <tr key={record._id}><td>{record.snapshot.studentName}<br />{record.snapshot.studentEmail}</td>
           <td>{record.status}{record.resultPublishedAt ? ' / published' : ' / private'}</td>
           <td>{record.status === 'in-progress' ? 'Not finalized' : record.obtainedMarks === null ? `Objective marks: ${record.autoMarks}; descriptive evaluation pending` : `${record.obtainedMarks}/${record.snapshot.maximumMarks} (${record.percentage}%)`}</td>
-          <td><button disabled={busy} onClick={() => openAttempt(record)}>Review saved responses</button></td></tr>)}</tbody></table></div> : <p>No students have started this examination.</p>}
+          <td><button disabled={busy} onClick={() => openAttempt(record)}>Review saved responses</button></td></tr>)}</tbody></WorkspaceTable> : <p>No students have started this examination.</p>}
       <Pages data={attempts} busy={busy} onPage={page => perform(() => loadAttempts(editor.record._id, page))} />
     </section>}
     {staff && editor && evaluation && <section className="school-panel">
@@ -201,9 +202,9 @@ export default function ExamsWorkspace({ role, students = [], initialStudentId =
           {detail.awardedMarks}/{detail.maximumMarks} marks. {detail.feedback}</li>)}</ol></details>
       </article>) : <p>No examination results have been published for this student.</p>}
       <Pages data={data} busy={busy} onPage={page => perform(() => load(page))} />
-      {!!data.summary.length && <><h3>Subject performance across all published examinations</h3><div className="school-table"><table><thead><tr><th>Subject</th><th>Examinations</th><th>Weighted total</th></tr></thead>
+      {!!data.summary.length && <><h3>Subject performance across all published examinations</h3><WorkspaceTable label="Examination subject results"><thead><tr><th>Subject</th><th>Examinations</th><th>Weighted total</th></tr></thead>
         <tbody>{data.summary.map(row => <tr key={row._id}><td>{row.subjectName}</td><td>{row.examinations}</td>
-          <td>{row.obtainedMarks}/{row.maximumMarks} ({Math.round(row.obtainedMarks / row.maximumMarks * 10000) / 100}%)</td></tr>)}</tbody></table></div></>}
+          <td>{row.obtainedMarks}/{row.maximumMarks} ({Math.round(row.obtainedMarks / row.maximumMarks * 10000) / 100}%)</td></tr>)}</tbody></WorkspaceTable></>}
     </section>}
     {active && <ExamAttempt paper={active} onClose={() => { setActive(null); setInstructions(null); perform(() => load(data?.page || 1)); }} />}
   </section>;

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest, schoolCurrencies, currencyDigits, formatMinorMoney } from '../schoolApi';
 
 const emptyVehicle = { registration: '', capacity: 1, driverName: '', driverPhone: '', routeName: '', currency: 'INR', status: 'active', stops: [] };
@@ -124,21 +125,21 @@ export default function TransportWorkspace({ role, students = [], initialStudent
     {vehicles && <>
       <h3>Vehicle directory</h3>
       {!vehicles.records.length && <p>No vehicles saved.</p>}
-      <div className="school-table"><table><thead><tr>{['Registration', 'Driver', 'Route / stops', 'Seats available', 'Status', 'Actions'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>
+      <WorkspaceTable label="Vehicles and routes"><thead><tr>{['Registration', 'Driver', 'Route / stops', 'Seats available', 'Status', 'Actions'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>
         {vehicles.records.map(record => <tr key={record._id}><td>{record.registration}</td><td>{record.driverName}<br />{record.driverPhone}</td><td>{record.routeName}{record.stops?.map(stop => <p key={stop._id}>{stop.name}: {stop.pickupTime} / {stop.dropTime}</p>)}</td>
           <td>{record.requiresReview ? 'Review required' : `${record.availableSeats} / ${record.capacity}`}</td><td>{record.status || 'Review required'}</td>
           <td><button disabled={busy} onClick={() => edit(record)}>Edit vehicle</button><button disabled={busy} onClick={() => remove(record)}>Delete vehicle</button>
             <button disabled={busy || record.requiresReview} onClick={() => { setRoster(null); setVehicleFilter(record._id); }}>View vehicle roster</button>
             <button disabled={busy || record.requiresReview || record.status !== 'active' || !record.availableSeats || !record.driverName || !record.driverPhone || !record.routeName || !record.stops.length} onClick={() => { setAllocating(record); setEditingAllocation(''); setEditing(null); setForm({ ...emptyVehicle }); setAllocationForm({ ...emptyAllocation }); }}>Allocate student</button>
           </td></tr>)}
-      </tbody></table></div>
+      </tbody></WorkspaceTable>
       <div className="school-module-tabs"><button disabled={busy || vehicles.page <= 1} onClick={() => perform(() => load(vehicles.page - 1, roster?.page || 1))}>Previous vehicle page</button><span>Vehicle page {vehicles.page} of {vehicles.totalPages}</span><button disabled={busy || vehicles.page >= vehicles.totalPages} onClick={() => perform(() => load(vehicles.page + 1, roster?.page || 1))}>Next vehicle page</button></div>
     </>}
     {roster && <>
       <h3>{admin ? 'Current transport roster' : 'My transport allocation'}</h3>
       <p>{roster.total} current allocation(s). Pickup/drop times: {roster.timeZone}.</p>
       {!roster.records.length && <p>No saved transport allocations match this selection.</p>}
-      <div className="school-table"><table><thead><tr>{['Student', 'Vehicle / route', 'Driver contact', 'Pickup', 'Drop', 'Monthly configured fee'].map(label => <th key={label}>{label}</th>)}{admin && <th>Action</th>}</tr></thead><tbody>
+      <WorkspaceTable label="Transport allocations"><thead><tr>{['Student', 'Vehicle / route', 'Driver contact', 'Pickup', 'Drop', 'Monthly configured fee'].map(label => <th key={label}>{label}</th>)}{admin && <th>Action</th>}</tr></thead><tbody>
         {roster.records.map(record => <tr key={`${record.vehicleId}-${record.allocation.studentId}`}>
           <td>{record.student?.name || 'Unavailable student'}<br />{record.student?.email}</td><td>{record.registration}<br />{record.routeName}</td><td>{record.driverName}<br />{record.driverPhone}</td>
           <td>{record.pickup?.name} {record.pickup?.pickupTime}</td><td>{record.drop?.name} {record.drop?.dropTime}</td><td>{formatMinorMoney(record.allocation.monthlyFeeMinor, record.currency)}</td>
@@ -150,7 +151,7 @@ export default function TransportWorkspace({ role, students = [], initialStudent
             }, 'Transport allocation removed. Seat released.');
           }}>Remove transport allocation</button></td>}
         </tr>)}
-      </tbody></table></div>
+      </tbody></WorkspaceTable>
       <div className="school-module-tabs"><button disabled={busy || roster.page <= 1} onClick={() => perform(() => load(vehicles?.page || 1, roster.page - 1))}>Previous roster page</button><span>Roster page {roster.page} of {roster.totalPages}</span><button disabled={busy || roster.page >= roster.totalPages} onClick={() => perform(() => load(vehicles?.page || 1, roster.page + 1))}>Next roster page</button></div>
     </>}
   </section>;

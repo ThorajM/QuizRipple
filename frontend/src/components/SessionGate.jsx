@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { API } from '../schoolApi';
 
 export default function SessionGate({ children }) {
   const [state, setState] = useState('checking');
@@ -14,7 +15,7 @@ export default function SessionGate({ children }) {
       if (!token) { setState('signed-out'); return; }
       setState('checking');
       try {
-        const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/user/verify-token`, {
+        const response = await fetch(`${API}/api/user/verify-token`, {
           headers: { Authorization: `Bearer ${token}` }, signal: controller.signal
         });
         if (!active) return;

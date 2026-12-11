@@ -6,15 +6,17 @@ SchoolSphere is a school-oriented React/Express/MongoDB application. The working
 
 ## Local setup
 
-Requirements: Node.js 22 LTS, npm, a running MongoDB server, and Gmail with an app password or a configured SMTP provider for account emails. Both package manifests pin the deployment runtime to Node 22.
+Requirements: Node.js 22 LTS, npm and a running MongoDB server. Configure an SMTP provider if you want the demo to send account emails.
 
 1. Copy `backend/.env.example` to `backend/.env` and set `MONGO_URI` and a strong random `JWT_SECRET`. Configure Gmail using `EMAIL_USER`/`EMAIL_PASS`, or SMTP as described below. Set `CLIENT_ORIGIN` to the frontend's origin.
-2. Copy `frontend/.env.example` to `frontend/.env`. Change `REACT_APP_API_URL` if the API is not at `http://localhost:5000`.
+2. Leave `REACT_APP_API_URL` empty for local development. The frontend proxies API requests to `127.0.0.1:5000`. Set the variable to the API origin when the frontend and API are hosted separately.
 3. Install dependencies with `npm ci` in both `backend` and `frontend`.
 4. Start MongoDB, then run `npm run dev` in `backend` for automatic API restarts during development (`npm start` runs without watching).
 5. Run `npm start` in `frontend` and open `http://localhost:3000`.
 
 Alternatively, in VS Code choose **Tasks: Run Task > SchoolSphere: Start application** to start both development services. Do not start duplicate instances on the same ports.
+
+To open the demo on a phone connected to the same network, use the **On Your Network** address printed by the frontend server. Keep `REACT_APP_API_URL` empty and leave both services running. For email links opened on the phone, use that same frontend address in the API's `CLIENT_ORIGIN`.
 
 Do not commit `.env` files or real credentials. Gmail app passwords require an appropriately configured Google account. Email delivery is required for password reset and production school-account verification. Local development defaults to `REQUIRE_EMAIL_VERIFICATION=false`; new accounts are not falsely marked verified.
 
@@ -334,7 +336,7 @@ The latest verification passed 69 backend tests, all 52 frontend tests across se
 
 ## SchoolSphere demo accounts
 
-Run `npm start` in `backend`, then run `npm run seed` in `backend`.
+Set the backend's `MONGO_URI` to a dedicated demo database, such as `mongodb://127.0.0.1:27017/schoolsphere_demo`. Run `npm run seed` in `backend`, then start the API and frontend using the local setup above. Sign in with any of these accounts.
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -344,9 +346,11 @@ Run `npm start` in `backend`, then run `npm run seed` in `backend`.
 | Student | student@demo-school.local | Student123! |
 | Parent | parent@demo-school.local | Parent123! |
 
-Development credentials must be changed or disabled in production. The seed command resets demo passwords when rerun; never run it against real school data. It refuses to run with `NODE_ENV=production`. The fixture includes the current April-March academic year, a Class 10 section, an enrolled student, a verified parent and an active Mathematics teaching assignment. Its school timezone is Asia/Kolkata.
+The seed uses synthetic data for Class 10 in the current April–March academic year. The demo school uses the Asia/Kolkata time zone. It includes a linked parent and student, an assigned mathematics teacher, a timed assessment, homework, study material, a welcome notice, an attendance record, a Monday timetable and a library title.
 
-These are seed defaults, not a guarantee of the current password after an account is edited. In the latest live check the administrator, teacher, parent and platform credentials worked, but the listed student password was rejected. Existing account credentials were left unchanged. A school administrator can set an agreed new student password in **People**; do not reseed a real school merely to recover one account.
+For a quick walkthrough, sign in as the student and complete **Class 10 algebra practice** in **My Tests**. Then sign in as the teacher to see the submission in **Results**, or as the parent to see it under **My Children → Assessment progress**.
+
+Use the seed only with an isolated development database. Rerunning it resets the demo account passwords and signs those accounts out. It keeps existing sample activity and assessment deadlines. Use a fresh demo database for a new walkthrough with fresh deadlines. If you set `SUPERADMIN_PASSWORD`, sign in with that password instead of the table default. Seeding is disabled in production.
 
 Role destinations:
 
@@ -433,7 +437,7 @@ Copy `.env.example` to `.env`, set a strong `JWT_SECRET`, and optionally configu
 docker compose up --build
 ```
 
-Open http://localhost:3000. MongoDB data persists in the `mongo_data` Docker volume. Local services already using ports 3000, 5000 or 27017 must be stopped or Compose port mappings changed. Container builds/runtime have not been verified on this machine because Docker is unavailable.
+Open http://localhost:3000, or open port 3000 on the Docker host's network address from a phone. With `REACT_APP_API_URL` empty, Nginx proxies API requests to the backend container. MongoDB data persists in the `mongo_data` Docker volume. Local services already using ports 3000, 5000 or 27017 must be stopped or Compose port mappings changed. Docker Compose itself has not been run on this machine.
 
 ## Current limitations
 

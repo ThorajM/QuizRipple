@@ -1131,14 +1131,31 @@ img {
 }
 
 /* Responsive Design */
-@media (max-width: 768px) {
+@media (max-width: 800px) {
   .global-alert {
-    top: 10px;
+    top: auto;
     right: 10px;
+    bottom: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
     left: 10px;
     max-width: none;
+    padding: 8px 10px 8px 16px;
+    pointer-events: none;
   }
   
+  .global-alert .alert-close {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    pointer-events: auto;
+  }
+
+  .global-alert .alert-content span {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 768px) {
   .loading-content {
     padding: 20px;
   }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import WorkspaceTable from './WorkspaceTable';
 import { schoolRequest } from '../schoolApi';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -98,9 +99,9 @@ export default function TimetableWorkspace({ role, students = [], initialStudent
     {data?.records.map(record => <section className="school-panel" key={record._id}>
       <h3>{record.day}: {record.classId?.name} / {record.sectionId?.name}</h3>
       {record.requiresReview && <p>This older schedule must be entered and validated before publication.</p>}
-      <div className="school-table"><table><thead><tr><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th></tr></thead><tbody>{record.entries.map((entry, index) => <tr key={index}>
+      <WorkspaceTable label={record.day + " timetable"}><thead><tr><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th></tr></thead><tbody>{record.entries.map((entry, index) => <tr key={index}>
         <td>{entry.name}</td><td>{entry.startTime} - {entry.endTime}</td><td>{entry.subjectId?.name || 'Unavailable subject'}</td><td>{entry.teacherId?.name || 'Former teacher'}</td><td>{entry.room || 'Not specified'}</td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></WorkspaceTable>
       {role === 'admin' && <div className="school-module-tabs"><button disabled={busy} onClick={() => edit(record)}>Edit schedule</button><button disabled={busy} onClick={() => remove(record)}>Delete day schedule</button></div>}
     </section>)}
   </section>;
