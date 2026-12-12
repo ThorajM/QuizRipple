@@ -13,12 +13,16 @@ import ExamsWorkspace from './ExamsWorkspace';
 import NoticesWorkspace from './NoticesWorkspace';
 import SchoolAccount from './SchoolAccount';
 import AssessmentAttempt from './AssessmentAttempt';
+import AssessmentQuestions, { assessmentQuestionIds } from './AssessmentQuestions';
+import { validateQuestions } from '../questionFiles';
 import { SchoolMark } from './SchoolSphereLanding';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
 import { API } from '../schoolApi';
 import '../styles/SchoolPortal.css';
 import '../styles/SchoolEnrollment.css';
+
+const newAssessment = () => ({ title: '', subject: '', description: '', timeLimit: 1800, passingScore: 70, questions: [] });
 
 const headers = (json = true) => {
   const token = localStorage.getItem('authToken');
@@ -97,7 +101,8 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
   const [createForm, setCreateForm] = useState({ schoolName: '', address: '', board: '', adminName: '', email: '', password: '', mobile: '' });
   const [joinForm, setJoinForm] = useState({ name: '', email: '', password: '', mobile: '', className: '', joinCode: '' });
   const [personForm, setPersonForm] = useState({ name: '', email: '', password: '', role: 'student', className: '' });
-  const [quizForm, setQuizForm] = useState({ title: '', subject: '', description: '', timeLimit: 1800, passingScore: 70, status: 'draft', questionsText: '' });
+  const [quizForm, setQuizForm] = useState(newAssessment);
+  const [quizError, setQuizError] = useState('');
   const [assignmentForm, setAssignmentForm] = useState({ quizId: '', title: '', targetType: 'all', targetClassId: '', dueAt: dateTimeInput() });
 
   const request = async (url, options = {}) => {
@@ -274,85 +279,22 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
   };
 
-  const parseQuestions = () => {
-    if (!quizForm.questionsText.trim()) return [];
-    try {
-      const parsed = JSON.parse(quizForm.questionsText);
-      return Array.isArray(parsed) ? parsed : parsed.questions || [];
-    } catch {
-      return quizForm.questionsText.split('\n\n').map((block, index) => {
-        const [text, ...lines] = block.split('\n').map(line => line.trim()).filter(Boolean);
-        return {
-          id: `q${index + 1}`,
-          text,
-          difficulty: 'medium',
-          points: 1,
-          category: quizForm.subject,
-          options: lines.map((line, optionIndex) => ({
-            id: `o${optionIndex + 1}`,
-            text: line.replace(/^\[x\]\s*/i, '').replace(/^\[ \]\s*/i, '').replace(/^[A-D][).]\s*/i, ''),
-            correct: /^\[x\]/i.test(line)
-          })).filter(option => option.text)
-        };
-      });
-    }
-  };
-
-  const uploadQuestions = async event => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      let parsed;
-      if (file.name.toLowerCase().endsWith('.csv')) {
-        const lines = text.split(/\r?\n/).filter(line => line.trim());
-        if (lines.length < 2 || text.includes('"')) throw new Error('Use an unquoted CSV with a header and at least one question. Use JSON for text containing commas or quotes.');
-        const headers = lines.shift().split(',').map(value => value.trim().toLowerCase());
-        const questionIndex = headers.findIndex(value => ['question', 'text', 'prompt'].includes(value));
-        const correctIndex = headers.findIndex(value => ['correct', 'answer', 'correctanswer'].includes(value));
-        const optionIndexes = headers.map((value, index) => ({ value, index })).filter(item =>
-          ['option1', 'option2', 'option3', 'option4', 'a', 'b', 'c', 'd'].includes(item.value)
-        );
-        if (questionIndex < 0 || correctIndex < 0 || optionIndexes.length < 2) throw new Error('CSV needs question, at least two option columns, and correct headers.');
-        parsed = lines.map((line, index) => {
-          const cells = line.split(',').map(value => value.trim());
-          if (cells.length !== headers.length) throw new Error(`CSV row ${index + 2} has the wrong number of columns.`);
-          const correct = cells[correctIndex]?.trim();
-          const options = optionIndexes.map((item, optionIndex) => ({
-            id: `o${optionIndex + 1}`,
-            text: cells[item.index] || '',
-            correct: Boolean(correct) && cells[item.index]?.toLowerCase() === correct.toLowerCase()
-          })).filter(option => option.text);
-          return { id: `q${index + 1}`, text: cells[questionIndex] || '', options };
-        });
-      } else {
-        parsed = JSON.parse(text);
-      }
-      if (!Array.isArray(parsed) && !parsed.questions) parsed = [parsed];
-      const questions = parsed.questions || parsed;
-      setQuizForm(prev => ({
-        ...prev,
-        title: parsed.title || prev.title,
-        subject: parsed.subject || prev.subject,
-        description: parsed.description || prev.description,
-        timeLimit: parsed.timeLimit || prev.timeLimit,
-        passingScore: parsed.passingScore || prev.passingScore,
-        questionsText: JSON.stringify(questions, null, 2)
-      }));
-      onSuccess?.(`${file.name} loaded`);
-    } catch (error) { setMessage(error.message || 'Please upload valid JSON or CSV test data'); }
+  const importAssessment = ({ questions, metadata }) => {
+    setQuizError('');
+    setQuizForm(previous => ({ ...previous, ...metadata, questions: assessmentQuestionIds(questions) }));
   };
 
   const createQuiz = async event => {
     event.preventDefault();
-    setBusy(true);
+    setBusy(true); setQuizError('');
     try {
-      const questions = parseQuestions();
+      const questions = quizForm.questions.map(question => ({ ...question, points: Number(question.points ?? 1) }));
+      validateQuestions(questions, 'assessment');
       await request('/api/school/quizzes', { method: 'POST', headers: headers(), body: JSON.stringify({ ...quizForm, questions }) });
-      setQuizForm({ title: '', subject: '', description: '', timeLimit: 1800, passingScore: 70, status: 'draft', questionsText: '' });
+      setQuizForm(newAssessment());
       await loadSchool();
-      onSuccess?.('Quiz created');
-    } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+      onSuccess?.('Assessment draft saved. Publish it from the assessment library when it is ready.');
+    } catch (error) { setQuizError(error.message); } finally { setBusy(false); }
   };
 
   const publishQuiz = async quizId => {
@@ -508,16 +450,17 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
         {tab === 'quizzes' && canManage && (
           <div className="school-grid two-thirds">
             <form className="school-panel school-form" onSubmit={createQuiz}>
-              <h2>Create quiz or test</h2>
+              <h2>Create assessment draft</h2>
               <label>Assessment title<input required placeholder="Quiz title" value={quizForm.title} onChange={e => setQuizForm({ ...quizForm, title: e.target.value })} /></label>
               <label>Subject<input placeholder="Subject" value={quizForm.subject} onChange={e => setQuizForm({ ...quizForm, subject: e.target.value })} /></label>
               <label>Description<input placeholder="Description" value={quizForm.description} onChange={e => setQuizForm({ ...quizForm, description: e.target.value })} /></label>
               <div className="school-form-row"><label>Time limit (seconds)<input type="number" min="60" max="14400" value={quizForm.timeLimit} onChange={e => setQuizForm({ ...quizForm, timeLimit: Number(e.target.value) })} /></label><label>Pass percentage<input type="number" min="0" max="100" value={quizForm.passingScore} onChange={e => setQuizForm({ ...quizForm, passingScore: Number(e.target.value) })} /></label></div>
-              <label className="school-upload">Upload JSON or CSV quiz<input type="file" accept=".json,.csv,application/json,text/csv" onChange={uploadQuestions} /></label>
-              <label>Questions<textarea required rows="12" placeholder={'JSON: [{"text":"Question?","options":[{"text":"A","correct":true},{"text":"B","correct":false}]}]\n\nOr plain format: Question line, [x] correct, [ ] wrong'} value={quizForm.questionsText} onChange={e => setQuizForm({ ...quizForm, questionsText: e.target.value })} /></label>
-              <button className="school-primary" disabled={busy}>{busy ? 'Saving...' : 'Save quiz'}</button>
+              <AssessmentQuestions questions={quizForm.questions} busy={busy} onImport={importAssessment}
+                onChange={questions => { setQuizError(''); setQuizForm(previous => ({ ...previous, questions })); }} />
+              {quizError && <p role="alert" className="school-message error">{quizError}</p>}
+              <button className="school-primary" disabled={busy || !quizForm.questions.length}>{busy ? 'Saving…' : 'Save assessment draft'}</button>
             </form>
-            <section className="school-panel"><h2>Quiz library</h2>{quizzes.map(quiz => <article className="school-list-item quiz-item" key={quiz._id}><div><strong>{quiz.title}</strong><p>{quiz.subject} • {quiz.questions?.length || 0} questions</p></div>{quiz.status === 'draft' ? <button onClick={() => publishQuiz(quiz._id)}>Publish</button> : <span className="school-badge">Published</span>}</article>)}{!quizzes.length && <p className="school-empty">No quizzes created.</p>}</section>
+            <section className="school-panel"><h2>Assessment library</h2>{quizzes.map(quiz => <article className="school-list-item quiz-item" key={quiz._id}><div><strong>{quiz.title}</strong><p>{quiz.subject} • {quiz.questions?.length || 0} questions</p></div>{quiz.status === 'draft' ? <button onClick={() => publishQuiz(quiz._id)}>Publish</button> : <span className="school-badge">Published</span>}</article>)}{!quizzes.length && <p className="school-empty">No assessments created.</p>}</section>
           </div>
         )}
 

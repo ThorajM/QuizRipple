@@ -84,7 +84,7 @@ test('malformed or oversized question structures cannot replace the editable bui
   invalid.forEach(question => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Question JSON' }), { target: { value: JSON.stringify([question]) } });
     fireEvent.click(screen.getByRole('button', { name: 'Replace builder with JSON' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Import a JSON array');
+    expect(screen.getByRole('alert')).toHaveTextContent('Question 1:');
     expect(screen.getByRole('textbox', { name: 'Question text' })).toHaveValue('');
   });
   expect(confirm).not.toHaveBeenCalled();
@@ -113,4 +113,22 @@ test('all eight supported JSON question formats can be reviewed without saving o
   expect(screen.getByRole('heading', { name: '8. Match these (2 marks)' })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(save).not.toHaveBeenCalled();
+});
+
+test('a validated CSV upload waits for teacher approval and an invalid replacement leaves the builder intact', async () => {
+  render(<ExamEditor setup={{ classes: [], years: [], sections: [], subjects: [], timeZone: 'UTC' }} onSave={jest.fn()} />);
+  const question = screen.getByRole('textbox', { name: 'Question text' });
+  fireEvent.change(question, { target: { value: 'Original draft question' } });
+  const upload = screen.getByLabelText('Upload CSV or JSON');
+  const csv = 'type,question,marks,correct,option1,option2\nmcq,Imported question,2,1,Yes,No';
+  fireEvent.change(upload, { target: { files: [new File([csv], 'paper.csv', { type: 'text/csv' })] } });
+  await screen.findByText('CSV detected · 1 question');
+  expect(question).toHaveValue('Original draft question');
+  fireEvent.click(screen.getByRole('button', { name: 'Use imported questions' }));
+  expect(question).toHaveValue('Imported question');
+  const malformed = csv.replace(',2,1,', ',2,8,');
+  fireEvent.change(upload, { target: { files: [new File([malformed], 'paper.csv', { type: 'text/csv' })] } });
+  expect(await screen.findByRole('alert')).toHaveTextContent('CSV row 2');
+  expect(question).toHaveValue('Imported question');
+  expect(screen.queryByRole('button', { name: 'Use imported questions' })).not.toBeInTheDocument();
 });

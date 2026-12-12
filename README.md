@@ -25,7 +25,7 @@ Do not commit `.env` files or real credentials. Gmail app passwords require an a
 1. Open `http://localhost:3000/school` and create a school administrator account.
 2. In **People**, create teacher, student and parent accounts. Alternatively, share the appropriate private join code. Self-registered members require administrator approval: verify their identity and role in **People**, then activate the account.
 3. In **Academic setup**, create an academic year, set it current, and create its classes, sections and subjects. Enroll each student in a class and section, then assign teachers to their classes and optionally subjects. A member's text class label is not an enrollment.
-4. Sign in as a teacher, open **Assessments**, enter or upload multiple-choice questions, save and publish the assessment.
+4. Sign in as a teacher and open **Assessments**. Add questions in the builder or download a CSV or JSON template, edit it, and upload it. Review the answers, save the draft, then publish the assessment.
 5. Open **Assignments**, select the published assessment and an administrator-assigned class, and enter a future deadline. Only school administrators can assign to all students.
 6. Sign in as a student, open **My Tests**, start the assigned test, wait for answer-save confirmations and submit before the countdown expires. Confirmed answers survive closing or refreshing; the timer never restarts.
 7. Review saved scores under **Progress** or sign back in as the teacher and open **Results**.
@@ -141,9 +141,11 @@ Failed saves remain visibly unconfirmed and block submission. Use **Retry saving
 ]
 ```
 
-### Quiz CSV format
+### Assessment question templates
 
-The CSV importer accepts a simple, unquoted comma-separated format. Use JSON for questions or options containing commas, quotes or line breaks. The `correct` value must match exactly one option's text (case-insensitive); missing or ambiguous correct answers are rejected, not guessed.
+In **Assessments**, use **Download CSV template** or **Download JSON template**. Replace the sample rows or questions and upload the edited file. The importer checks the question count and answer keys, then shows a preview. Select **Use imported questions** to load the checked file into the editable builder. The draft saves when you select **Save assessment draft**.
+
+Save CSV files as UTF-8. Fields containing commas, quotes or line breaks can use standard CSV quoting. Double a quotation mark inside a quoted field. The `correct` value must match exactly one option’s text, ignoring case. The `points` and `difficulty` columns are optional.
 
 ```csv
 question,option1,option2,option3,option4,correct
@@ -157,7 +159,7 @@ Each question needs 2-10 options, exactly one boolean `correct: true`, unique ID
 Use **Examinations** for single-choice MCQ, multiple-select, true/false, fill-blank, short-answer, long-answer, numerical and matching papers. This is separate from the older MCQ assessment/assignment workflow.
 
 1. Select an administrator-created class, optional section and subject. Set the examination window, duration, passing marks and instructions.
-2. Author complete questions with explicit keys or private marking rubrics. **Preview paper and keys** is staff-only. Alternatively, expand **Import question JSON for manual review** and replace the builder with a structured question array; this is not document conversion.
+2. Author questions in the builder or download the CSV or JSON question template, edit it, and upload it. Both templates contain examples of all eight question types. Select **Use imported questions**, then check the staff-only **Preview paper and keys**.
 3. **Save complete draft**, review it, then **Publish reviewed paper**. Local unsaved edits block publication. Published content, keys, marks and timing cannot be changed; create another draft for a correction. Drafts and ended papers can be archived without deleting history.
 4. An actively enrolled student opens the paper's instructions and explicitly starts during the scheduled window. Starting creates one persisted sitting; refreshing never resets its deadline. Numbered navigation, review markers and clearing a response do not submit the examination.
 5. Wait for confirmed answer saves. Typing can continue while an earlier save is queued. A failed save retains its exact payload/revision and blocks further editing/submission until retried or explicitly replaced with the server draft. Incomplete numerical input is not converted into zero. Only confirmed server answers survive a refresh; unsaved text has no offline storage guarantee.
@@ -174,7 +176,20 @@ Bounds and grading:
 - Staff/student/result registers use 25 records per page. Subject totals cover all released results, not just the displayed page. A current subject-specific teaching assignment grants class-wide examination access, consistent with existing school access rules; teachers still manage only their own papers.
 - New typed papers and sittings use `/api/exams`. Legacy unvalidated examination records remain in their original collection and are counted for staff review, not silently migrated. Old `/api/modules/examinations` operations return HTTP 410.
 
-Example examination JSON array (not the older quiz JSON format):
+The examination CSV template uses a `type`, `question`, and `marks` column for each row. Fill the columns that apply to the question type.
+
+| Question type | CSV answer columns |
+| --- | --- |
+| `mcq`, `multiple-select` | Enter choices in `option1` through `option10`. Put their 1-based positions in `correct`, for example `2` or `1\|3`. |
+| `true-false` | Put `true` or `false` in `correct`. |
+| `fill-blank` | List accepted answers in `correct`, separated by `\|`. |
+| `short-answer`, `long-answer` | Use `explanation` for a private marking rubric. |
+| `numerical` | Put the answer in `correct` and the optional absolute difference in `tolerance`. |
+| `matching` | Use numbered pairs such as `left1` with `right1`, up to 10 pairs. |
+
+The CSV and JSON files contain questions. Choose the class, subject, and exam window in the editor. In JSON, choice indexes begin at zero.
+
+Example examination JSON array:
 
 ```json
 [
@@ -459,7 +474,7 @@ Use `docker compose ps` to check container health and `docker compose logs --tai
 - Communications are school-wide role notices only. Class/section/individual targeting, reply threads, notification scheduling/preferences, automatic alerts and external email/SMS/push delivery remain unfinished.
 - Enrollment capacity/active-status checks, cross-schedule teacher/room conflict checks and referential deletion guards are not transactionally serialized across simultaneous requests. Academic/learning/timetable/transport/certificate mutations, audit writes and multi-student attendance saves are separate writes on standalone MongoDB. Library metadata audits also remain separate from metadata changes. Replica-set transactions and concurrency/recovery testing are needed before relying on these operations in production.
 - Platform administration supports school counts, directory search and suspend/reactivate only; subscriptions, approvals, support management and platform settings are not complete.
-- No PDF/DOCX/XLSX/PPTX extraction, OCR, AI question conversion or secure file-upload/storage integration exists. MCQ assessments import JSON/simple CSV; examinations import typed JSON into a manual review builder.
+- Question builders import CSV and JSON. PDF/DOCX/XLSX/PPTX extraction, OCR, AI question conversion and secure attachment storage remain outside these workflows.
 - Fee invoices and verified offline receipt/refund tracking work, but there is no verified online payment gateway/webhook, automatic late-fee policy, provider refund, accounting integration or tax-compliant receipt system. Never use frontend payment-success claims as settlement evidence.
 - School email verification and password-reset links persist, but real provider delivery, distributed IP/account abuse protection and recovery audit/alert policies remain unfinished. New production accounts require verification; local verification can be enabled explicitly. Existing legacy accounts require separate review. The in-memory verification request IP limiter is per-process, and the per-account email cooldowns are not comprehensive abuse protection.
 - Google sign-in is not implemented. Email/password school accounts are supported.

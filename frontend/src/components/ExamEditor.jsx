@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ExamMarkingKey from './ExamMarkingKey';
+import QuestionFileImport from './QuestionFileImport';
+import { parsePastedQuestions, validateQuestions } from '../questionFiles';
 import { ExamFacts } from './ExamRegister';
 
 export const examTypes = [
@@ -22,36 +24,6 @@ const number = (value, label) => {
   if (value === '' || !['number', 'string'].includes(typeof value) || !Number.isFinite(Number(value))) throw new Error(`Complete ${label} with a finite number`);
   return Number(value);
 };
-const importFields = {
-  mcq: ['options', 'correctAnswers'], 'multiple-select': ['options', 'correctAnswers'],
-  'true-false': ['correctAnswer'], 'fill-blank': ['correctAnswers'], numerical: ['correctAnswer', 'tolerance'],
-  matching: ['pairs'], 'short-answer': [], 'long-answer': []
-};
-const importableQuestion = question => {
-  if (!question || typeof question !== 'object' || Array.isArray(question) || typeof question.type !== 'string' ||
-      !Object.hasOwn(importFields, question.type)) return false;
-  const allowed = ['type', 'text', 'marks', 'explanation', ...importFields[question.type]];
-  const validText = (value, maximum) => typeof value === 'string' && !!value.trim() && value.length <= maximum;
-  const textList = (values, minimum) => Array.isArray(values) && values.length >= minimum &&
-    values.length <= 10 && values.every(value => validText(value, 500));
-  if (Object.keys(question).some(key => !allowed.includes(key)) || !validText(question.text, 6000) ||
-      !Number.isSafeInteger(question.marks) || question.marks < 1 || question.marks > 1000 ||
-      (question.explanation !== undefined && (typeof question.explanation !== 'string' || question.explanation.length > 2000))) return false;
-  if (['mcq', 'multiple-select'].includes(question.type)) return textList(question.options, 2) &&
-    Array.isArray(question.correctAnswers) && question.correctAnswers.length >= 1 &&
-    question.correctAnswers.length <= (question.type === 'mcq' ? 1 : question.options.length) &&
-    new Set(question.correctAnswers).size === question.correctAnswers.length &&
-    question.correctAnswers.every(index => Number.isSafeInteger(index) && index >= 0 && index < question.options.length);
-  if (question.type === 'true-false') return typeof question.correctAnswer === 'boolean';
-  if (question.type === 'fill-blank') return textList(question.correctAnswers, 1);
-  if (question.type === 'numerical') return Number.isFinite(question.correctAnswer) && Math.abs(question.correctAnswer) <= 1e12 &&
-    (question.tolerance === undefined || (Number.isFinite(question.tolerance) && question.tolerance >= 0 && question.tolerance <= 1e9));
-  if (question.type === 'matching') return Array.isArray(question.pairs) && question.pairs.length >= 2 &&
-    question.pairs.length <= 10 && question.pairs.every(pair => pair && Object.keys(pair).every(key => ['left', 'right'].includes(key)) &&
-      validText(pair.left, 500) && validText(pair.right, 500));
-  return true;
-};
-
 export default function ExamEditor({ record, editableQuestions, setup, busy, onSave, onDirtyChange }) {
   const [form, setForm] = useState(() => record ? {
     title: record.title, classId: record.classId, sectionId: record.sectionId || '', subjectId: record.subjectId,
@@ -77,6 +49,7 @@ export default function ExamEditor({ record, editableQuestions, setup, busy, onS
     try {
       const prepared = questions.map(question => ({ ...question, marks: number(question.marks, 'question marks'),
         ...(question.type === 'numerical' ? { correctAnswer: number(question.correctAnswer, 'the numerical key'), tolerance: number(question.tolerance, 'the numerical tolerance') } : {}) }));
+      validateQuestions(prepared, 'exam');
       onSave({ ...form, sectionId: form.sectionId || null, startAt: new Date(form.startAt).toISOString(), endAt: new Date(form.endAt).toISOString(),
         durationMinutes: number(form.durationMinutes, 'duration'), passingMarks: number(form.passingMarks, 'passing marks'),
         questions: prepared, ...(record ? { revision: record.__v } : {}) });
@@ -85,16 +58,16 @@ export default function ExamEditor({ record, editableQuestions, setup, busy, onS
   const importQuestions = () => {
     setError('');
     try {
-      const parsed = JSON.parse(importText);
-      if (!Array.isArray(parsed) || !parsed.length || parsed.length > 200 || !parsed.every(importableQuestion)) {
-        throw new Error('Import a JSON array of 1-200 typed questions, with the choice arrays or matching pairs required by their types. The server validates every answer key when saving.');
-      }
+      const { questions: parsed } = parsePastedQuestions(importText, 'exam');
       if (!window.confirm('Replace the current question builder with this JSON? Review every question and answer key before saving.')) return;
       updateQuestions(parsed); setPreview(false);
     } catch (error) { setError(error.message); }
   };
   return <form className="school-form exam-editor" onSubmit={submit}>
     {error && <p role="alert" className="school-message error">{error}</p>}
+    {editable && <QuestionFileImport kind="exam" busy={busy}
+      hasQuestions={questions.some(question => question.text.trim())}
+      onImport={result => { setError(''); updateQuestions(result.questions); setPreview(false); }} />}
     {editable ? <><fieldset className="school-panel exam-form-section" disabled={busy}>
       <legend>Paper details</legend>
       <div className="school-form-row"><label>Examination title<input required maxLength={160} value={form.title} onChange={event => field('title', event.target.value)} /></label>
