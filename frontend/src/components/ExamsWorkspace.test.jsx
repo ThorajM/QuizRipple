@@ -22,11 +22,43 @@ test('switching from examination papers to results never renders paper records a
     startAt: new Date().toISOString(), endAt: new Date(Date.now() + 3600000).toISOString()
   }] }).mockImplementationOnce(() => new Promise(resolve => { resolveResults = resolve; }));
   render(<ExamsWorkspace role="student" />);
-  await screen.findByRole('cell', { name: /Available paper/ });
+  await screen.findByRole('heading', { name: 'Available paper' });
   fireEvent.click(screen.getByRole('button', { name: 'Published examination results' }));
-  expect(screen.queryByRole('cell', { name: /Available paper/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Available paper' })).not.toBeInTheDocument();
   await act(async () => resolveResults(empty));
   expect(await screen.findByText('No examination results have been published for this student.')).toBeInTheDocument();
+});
+
+test('teachers open the register before editing and are asked before discarding a new draft', async () => {
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  schoolRequest.mockImplementation(path => Promise.resolve(path === '/api/academics'
+    ? { classes: [{ _id: 'grade', name: 'Eight' }], years: [], sections: [], subjects: [], timeZone: 'UTC' }
+    : empty));
+  render(<ExamsWorkspace role="teacher" />);
+  await screen.findByRole('heading', { name: 'No examination papers yet' });
+  expect(screen.queryByRole('textbox', { name: 'Examination title' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'New examination draft' }));
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Examination title' }), { target: { value: 'New paper' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Back to exam register' }));
+  expect(screen.getByRole('textbox', { name: 'Examination title' })).toHaveValue('New paper');
+  fireEvent.click(screen.getByRole('button', { name: 'Back to exam register' }));
+  expect(screen.getByRole('heading', { name: 'Exam register' })).toHaveFocus();
+  expect(confirm).toHaveBeenCalledTimes(2);
+});
+
+test('students can read scheduled exam details before the start button becomes available', async () => {
+  const now = Date.now();
+  schoolRequest.mockResolvedValue({
+    ...empty, serverTime: new Date(now).toISOString(), total: 1, records: [{
+      _id: 'upcoming', title: 'Upcoming paper', status: 'published', startAt: new Date(now + 3600000).toISOString(),
+      endAt: new Date(now + 7200000).toISOString(), durationMinutes: 30, maximumMarks: 20, passingMarks: 10
+    }]
+  });
+  render(<ExamsWorkspace role="student" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'View details' }));
+  expect(screen.getByRole('button', { name: 'Start examination now' })).toBeDisabled();
+  expect(screen.getByText(/You can start on/)).toBeInTheDocument();
+  expect(schoolRequest).toHaveBeenCalledTimes(1);
 });
 
 test('changing the selected child hides the previous child results while the next response loads', async () => {

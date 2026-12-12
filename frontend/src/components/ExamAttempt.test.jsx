@@ -43,19 +43,19 @@ test('queued typing survives a failed save, retries its exact revision, and reco
   await act(async () => rejectSave(new Error('Answer save response lost')));
   expect(field).toHaveValue('Second response while saving');
   expect(field).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Submit confirmed answers' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Submit exam' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Retry the same answer save' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Submit confirmed answers' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Submit exam' })).toBeEnabled());
   const expected = { method: 'PATCH', body: { revision: 0, answers: firstAnswer, reviewQuestionIds: [] } };
   expect(schoolRequest).toHaveBeenNthCalledWith(2, '/api/exams/papers/paper/answers', expected);
   expect(schoolRequest).toHaveBeenNthCalledWith(3, '/api/exams/papers/paper/answers', expected);
   expect(schoolRequest).toHaveBeenNthCalledWith(4, '/api/exams/papers/paper/answers', {
     method: 'PATCH', body: { revision: 1, answers: secondAnswer, reviewQuestionIds: [] }
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Submit confirmed answers' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Submit exam' }));
   await screen.findByText(/Submission could not be confirmed/);
   expect(field).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Submit confirmed answers' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Submit exam' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Reload server-confirmed answers' }));
   await screen.findByText(/Your submission is saved/);
   expect(field).toHaveValue('Second response while saving');
@@ -72,10 +72,10 @@ test('expiry reads the automatically finalized saved attempt without sending lat
     ...start, canSave: false, attempt: { ...start.attempt, status: 'evaluated', revision: 1, submitReason: 'time-expired' }
   });
   render(<ExamAttempt paper={{ _id: 'paper', title: 'School examination' }} onClose={jest.fn()} />);
-  await screen.findByText(/Submitted \(time-expired\)/);
+  await screen.findByText('Submitted when time expired');
   expect(screen.getByRole('radio', { name: 'Yes' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'Yes' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Submit confirmed answers' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Submitted' })).toBeDisabled();
   expect(schoolRequest).toHaveBeenCalledTimes(2);
   expect(schoolRequest).toHaveBeenLastCalledWith('/api/exams/papers/paper/attempt');
   expect(screen.queryByText(/Published result:/)).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ test('incomplete numerical typing remains editable and is never silently saved a
   expect(schoolRequest).toHaveBeenCalledTimes(1);
   fireEvent.change(field, { target: { value: '1.1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save answers now' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Submit confirmed answers' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Submit exam' })).toBeEnabled());
   expect(schoolRequest).toHaveBeenLastCalledWith('/api/exams/papers/paper/answers', {
     method: 'PATCH', body: { revision: 0, answers: [{ questionId: 'number', number: 1.1 }], reviewQuestionIds: [] }
   });

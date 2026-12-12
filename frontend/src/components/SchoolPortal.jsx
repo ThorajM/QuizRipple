@@ -60,7 +60,7 @@ const viewDescriptions = {
   learning: 'Schoolwork, reading materials and feedback that move learning forward.',
   quizzes: 'Create teacher-led assessments for your school.',
   assignments: 'Find assigned tests and return to your saved work.',
-  examinations: 'Scheduled papers, confirmed answers and published results.',
+  examinations: 'Exam schedules, student submissions and published grades.',
   submissions: 'Review saved student submissions.',
   progress: 'A clearer picture of learning over time.',
   library: 'Books, borrowing and the next great discovery.',

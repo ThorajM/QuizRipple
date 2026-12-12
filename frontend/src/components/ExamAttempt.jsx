@@ -7,19 +7,18 @@ const localDraft = attempt => ({
     ? { questionId: answer.questionId, numberText: String(answer.number) } : answer])),
   reviewQuestionIds: [...attempt.reviewQuestionIds]
 });
+const hasResponse = answer => Boolean(answer && (answer.numberText?.trim() || answer.text?.trim() || answer.optionIds?.length || answer.matches?.length));
 const serialize = (paper, draft) => ({
   answers: paper.questions.flatMap(question => {
     const answer = draft.answers[question.id];
-    if (!answer) return [];
+    if (!hasResponse(answer)) return [];
     if (question.type === 'numerical') {
-      if (!answer.numberText.trim()) return [];
       if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(answer.numberText.trim()) ||
           !Number.isFinite(Number(answer.numberText)) || Math.abs(Number(answer.numberText)) > 1e12) {
         throw new Error('Complete the numerical response using a finite decimal number from -1000000000000 to 1000000000000.');
       }
       return [{ questionId: question.id, number: Number(answer.numberText) }];
     }
-    if ((answer.text !== undefined && !answer.text.trim()) || answer.optionIds?.length === 0 || answer.matches?.length === 0) return [];
     return [answer];
   }),
   reviewQuestionIds: draft.reviewQuestionIds
@@ -41,6 +40,8 @@ export default function ExamAttempt({ paper, onClose }) {
   const [offset, setOffset] = useState(0);
   const state = useRef({ generation: 0, serial: 0, saving: false, pending: null, data: null, draft: null, checkedExpiry: false });
   const heading = useRef(null);
+  const questionHeading = useRef(null);
+  const previousQuestion = useRef(0);
   const base = `/api/exams/papers/${paper._id}`;
   const accept = useCallback(next => {
     state.current.data = next; setData(next);
@@ -69,6 +70,12 @@ export default function ExamAttempt({ paper, onClose }) {
     heading.current?.focus();
     return () => { if (previous?.isConnected) previous.focus(); };
   }, []);
+  useEffect(() => {
+    if (previousQuestion.current !== index) {
+      previousQuestion.current = index;
+      questionHeading.current?.focus();
+    }
+  }, [index]);
   useEffect(() => {
     const timer = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -129,7 +136,9 @@ export default function ExamAttempt({ paper, onClose }) {
     load(Boolean(data) || !!paper.attempt);
   };
   const submit = async () => {
-    if (!window.confirm('Submit the server-confirmed answers now? Submitted answers cannot be changed.')) return;
+    const unanswered = state.current.data.paper.questions.length - state.current.data.attempt.answers.length;
+    const summary = unanswered ? unanswered + (unanswered === 1 ? ' question is unanswered. ' : ' questions are unanswered. ') : '';
+    if (!window.confirm(summary + 'Submit your saved answers now? Your submission will be final.')) return;
     const version = state.current.generation;
     setSubmitting(true); setError('');
     try {
@@ -151,56 +160,83 @@ export default function ExamAttempt({ paper, onClose }) {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   };
   const question = data?.paper.questions[index];
-  return <div className="school-modal" role="dialog" aria-modal="true" aria-label={paper.title} onKeyDown={keyDown}>
-    <div className="school-test school-exams">
-      <header><div><h2 ref={heading} tabIndex={-1}>{paper.title}</h2>
-        {data && <p>{data.attempt.status !== 'in-progress' ? `Submitted (${data.attempt.submitReason}). Answers are read-only.` :
-          remaining ? `Time remaining: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}` : 'Time expired. Checking the finalized attempt.'}</p>}
-      </div><button disabled={saving || submitting || loading} onClick={close}>Close examination</button></header>
-      <p>Changes autosave after a short pause. Wait for confirmation before refreshing. Resuming never restarts the server timer; expiry finalizes only saved answers.</p>
-      {loading && <p role="status">Loading examination...</p>}
-      {error && <p role="alert" className="school-message error">{error}</p>}
-      {submissionUnconfirmed && <p role="alert">Submission could not be confirmed. Editing is blocked until you reload the server-confirmed answers and submission status.</p>}
-      {saveError && <p role="alert" className="school-message error">Answers were not confirmed saved: {saveError}. Your local edits are retained. Retry the same save or explicitly reload the confirmed draft.</p>}
-      {validationError && <p role="alert" className="school-message error">{validationError}</p>}
-      {data && <>
-        <p role="status">{saving ? 'Saving examination answers...' : dirty ? 'Local edits are not confirmed saved.' :
-          data.attempt.savedAt ? `Server-confirmed answers saved at ${new Date(data.attempt.savedAt).toLocaleTimeString()}.` : 'No answer changes saved yet.'}</p>
-        {remaining === 0 && <p role="alert">Time has expired. Only server-confirmed answers count; unconfirmed local edits do not count. Reload to review the finalized answers.</p>}
-        {!data.canSave && data.attempt.status === 'in-progress' && remaining > 0 && <p role="alert">Current enrollment no longer permits answer changes. Contact your school administrator.</p>}
-        <div className="school-module-tabs">
-          <button disabled={!editable || saving || submitting || loading || !dirty} onClick={() => save(Boolean(saveError))}>{saveError ? 'Retry the same answer save' : 'Save answers now'}</button>
-          <button disabled={loading || saving || submitting} onClick={reload}>Reload server-confirmed answers</button>
-          {remaining === 0 && data.attempt.status === 'in-progress' && <button disabled={loading || saving || submitting} onClick={checkDeadline}>Check deadline status</button>}
+  const savedQuestionIds = new Set(data?.attempt.answers.map(answer => answer.questionId));
+  const finalized = data && data.attempt.status !== 'in-progress';
+  const questionCount = data?.paper.questions.length;
+  return <div className="school-modal exam-modal" role="dialog" aria-modal="true" aria-label={paper.title} onKeyDown={keyDown}>
+    <div className="school-test school-exams exam-session">
+      <header className="exam-session-header">
+        <div><h2 ref={heading} tabIndex={-1}>{paper.title}</h2>
+          {data && <p>{finalized ? data.attempt.submitReason === 'time-expired' ? 'Submitted when time expired' : 'Submission received' : savedQuestionIds.size + ' of ' + questionCount + ' answers saved'}</p>}
         </div>
-        <nav className="exam-navigation" aria-label="Examination question navigation">{data.paper.questions.map((question, current) =>
-          <button key={question.id} aria-current={current === index ? 'true' : 'false'} data-review={draft.reviewQuestionIds.includes(question.id)}
-            data-answered={Boolean(draft.answers[question.id])} onClick={() => setIndex(current)}>{current + 1}{draft.reviewQuestionIds.includes(question.id) ? ' *' : ''}</button>)}</nav>
-        {question && <article className="exam-question school-form">
-          <h3>{index + 1}. {question.text} ({question.marks} marks)</h3>
-          <ExamQuestionInput question={question} answer={draft.answers[question.id]} disabled={!editable || loading || submitting || Boolean(saveError)}
-            onChange={answer => change({ ...state.current.draft, answers: { ...state.current.draft.answers, [question.id]: answer } })} />
-          <button disabled={!editable || loading || submitting || Boolean(saveError)} onClick={() => {
-            const answers = { ...state.current.draft.answers };
-            delete answers[question.id];
-            change({ ...state.current.draft, answers });
-          }}>Clear this response</button>
-          <label className="exam-choice"><input type="checkbox" checked={draft.reviewQuestionIds.includes(question.id)}
-            disabled={!editable || loading || submitting || Boolean(saveError)} onChange={event => change({
-              ...state.current.draft, reviewQuestionIds: event.target.checked ? [...state.current.draft.reviewQuestionIds, question.id] : state.current.draft.reviewQuestionIds.filter(id => id !== question.id)
-            })} />Mark for review</label>
-          {data.attempt.resultPublishedAt && <p>Marks awarded: {data.attempt.scoreDetails.find(detail => detail.questionId === question.id)?.awardedMarks} / {question.marks}.
-            {' '}{data.attempt.scoreDetails.find(detail => detail.questionId === question.id)?.feedback}</p>}
-        </article>}
-        <div className="school-module-tabs"><button disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous question</button>
-          <button disabled={index >= data.paper.questions.length - 1} onClick={() => setIndex(index + 1)}>Next question</button></div>
+        {data && !finalized && <div className="exam-timer" data-urgent={remaining < 300} role="timer" aria-label="Time remaining">
+          <span>Time left</span><strong>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</strong>
+        </div>}
+        <button disabled={saving || submitting || loading} onClick={close}>Close examination</button>
+      </header>
+      <div className="exam-session-body">
+        {loading && <p role="status">Loading examination…</p>}
+        {error && <p role="alert" className="school-message error">{error}</p>}
+        {submissionUnconfirmed && <p role="alert" className="school-message error">Submission could not be confirmed. Reload your saved answers to check the submission status.</p>}
+        {saveError && <p role="alert" className="school-message error">{saveError}. Your edits are still here. Retry saving or reload the confirmed answers.</p>}
+        {validationError && <p role="alert" className="school-message error">{validationError}</p>}
+        {data && <>
+          {remaining === 0 && !finalized && <p className="school-message" role="status">Time is up. We’re checking your saved submission.</p>}
+          {!data.canSave && !finalized && remaining > 0 && <p className="school-message error" role="alert">This enrollment no longer permits edits. Contact your school administrator.</p>}
+          {finalized && <section className="exam-guidance"><h3>{data.attempt.resultPublishedAt ? 'Published result' : 'Submission saved'}</h3>
+            <p>{data.attempt.resultPublishedAt
+              ? data.attempt.obtainedMarks + ' / ' + data.paper.maximumMarks + ' marks · ' + data.attempt.percentage + '% · Grade ' + data.attempt.grade
+              : 'Your submission is saved. You’ll see the result here after your teacher publishes it.'}</p></section>}
+          <div className="exam-attempt-grid">
+            {question && <article className="exam-question school-form exam-current-question">
+              <div className="exam-card-top"><p>Question {index + 1} of {questionCount}</p><span className="exam-status">{question.marks} {question.marks === 1 ? 'mark' : 'marks'}</span></div>
+              <h3 ref={questionHeading} tabIndex={-1} className="school-long-text">{question.text}</h3>
+              <ExamQuestionInput question={question} answer={draft.answers[question.id]} disabled={!editable || loading || submitting || Boolean(saveError)}
+                onChange={answer => change({ ...state.current.draft, answers: { ...state.current.draft.answers, [question.id]: answer } })} />
+              {!finalized && <div className="exam-response-actions">
+                <label className="exam-choice"><input type="checkbox" checked={draft.reviewQuestionIds.includes(question.id)}
+                  disabled={!editable || loading || submitting || Boolean(saveError)} onChange={event => change({
+                    ...state.current.draft, reviewQuestionIds: event.target.checked ? [...state.current.draft.reviewQuestionIds, question.id] : state.current.draft.reviewQuestionIds.filter(id => id !== question.id)
+                  })} />Mark for review</label>
+                <button disabled={!editable || loading || submitting || Boolean(saveError) || !hasResponse(draft.answers[question.id])} onClick={() => {
+                  const answers = { ...state.current.draft.answers };
+                  delete answers[question.id];
+                  change({ ...state.current.draft, answers });
+                }}>Clear response</button>
+              </div>}
+              {data.attempt.resultPublishedAt && <p className="school-long-text">Marks awarded: {data.attempt.scoreDetails.find(detail => detail.questionId === question.id)?.awardedMarks} / {question.marks}.
+                {' '}{data.attempt.scoreDetails.find(detail => detail.questionId === question.id)?.feedback}</p>}
+              <div className="exam-question-pager"><button disabled={index === 0} onClick={() => setIndex(index - 1)}>← Previous</button>
+                {index < questionCount - 1 && <button className="school-primary" onClick={() => setIndex(index + 1)}>Next question →</button>}</div>
+            </article>}
+            <aside className="exam-attempt-aside">
+              <h3>Jump to question</h3>
+              <div className="exam-palette-notes"><span><i aria-hidden="true" /> Saved</span><span><b aria-hidden="true">◆</b> Review</span></div>
+              <nav className="exam-navigation" aria-label="Examination question navigation">{data.paper.questions.map((item, current) => {
+                const review = draft.reviewQuestionIds.includes(item.id);
+                const answered = savedQuestionIds.has(item.id);
+                return <button key={item.id} aria-current={current === index ? 'step' : undefined} data-review={review} data-answered={answered}
+                  aria-label={'Question ' + (current + 1) + (answered ? ', saved' : '') + (review ? ', marked for review' : '')}
+                  onClick={() => setIndex(current)}>{current + 1}{review && <span aria-hidden="true">◆</span>}</button>;
+              })}</nav>
+            </aside>
+          </div>
+          {(!finalized || submissionUnconfirmed) && <div className="exam-save-actions">
+            <button disabled={!editable || saving || submitting || loading || !dirty} onClick={() => save(Boolean(saveError))}>{saveError ? 'Retry the same answer save' : 'Save answers now'}</button>
+            <button disabled={loading || saving || submitting} onClick={reload}>Reload server-confirmed answers</button>
+            {remaining === 0 && !finalized && <button disabled={loading || saving || submitting} onClick={checkDeadline}>Check deadline status</button>}
+          </div>}
+        </>}
+        {!data && !loading && <button onClick={reload}>Retry loading examination</button>}
+      </div>
+      {data && <footer className="exam-session-footer">
+        <p role="status" className="exam-save-status" data-saving={saving || dirty}>
+          {saving ? 'Saving examination answers…' : dirty ? 'Changes waiting to save' : data.attempt.savedAt
+            ? 'Saved at ' + new Date(data.attempt.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : 'Answers save as you work'}
+        </p>
         <button className="school-primary" disabled={!editable || loading || saving || submitting || dirty || Boolean(saveError)}
-          onClick={submit}>{submitting ? 'Submitting saved answers...' : 'Submit confirmed answers'}</button>
-        {data.attempt.status !== 'in-progress' && <p>{data.attempt.resultPublishedAt
-          ? `Published result: ${data.attempt.obtainedMarks}/${data.paper.maximumMarks} (${data.attempt.percentage}%), grade ${data.attempt.grade}, ${data.attempt.passed ? 'passed' : 'not passed'}.`
-          : 'Your submission is saved. Results become visible after teacher evaluation and publication.'}</p>}
-      </>}
-      {!data && !loading && <button onClick={reload}>Retry loading examination</button>}
+          onClick={submit}>{submitting ? 'Submitting…' : finalized ? 'Submitted' : 'Submit exam'}</button>
+      </footer>}
     </div>
   </div>;
 }

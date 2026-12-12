@@ -4,4 +4,4 @@ COPY backend/package*.json ./
 RUN npm ci --omit=dev
 COPY backend/. .
 EXPOSE 5000
-CMD ["npm", "start"]
+CMD ["node", "server.js"]

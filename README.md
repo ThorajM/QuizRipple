@@ -73,7 +73,7 @@ For Gmail, set `EMAIL_USER` to the sender address and `EMAIL_PASS` to an app pas
 
 `SMTP_SECURE=true` uses direct TLS, normally on port 465. False uses STARTTLS when available; authenticated SMTP requires STARTTLS. If unset/empty, direct TLS defaults on for port 465 and off otherwise. An unauthenticated local relay may omit both SMTP credentials. The shared transport is used for recovery and email-verification links; school notices remain in-app only.
 
-Set `CLIENT_ORIGIN` to the actual UI origin so recovery emails point to the right application. Production requires HTTPS, including the production-mode Compose image; use an HTTPS reverse proxy/origin for recovery emails when running that image. Configure your reverse proxy/web server to avoid logging reset secrets and use restrictive referrer/cache policies. The API redacts reset URL tokens in its own request log and marks recovery responses non-cacheable.
+Set `CLIENT_ORIGIN` to the actual UI origin so recovery emails point to the right application. The local Docker demo can use HTTP. Production email links require an HTTPS frontend origin. Configure your reverse proxy/web server to avoid logging reset secrets and use restrictive referrer/cache policies. The API redacts reset URL tokens in its own request log and marks recovery responses non-cacheable.
 
 SMTP configuration and delivery failures produce explicit errors rather than fake success. Automated tests use mocked mail delivery; the recovery restart/browser verification uses a temporary identity-checked hashed challenge. Delivery to a real external mailbox has **not** been verified here and requires valid provider credentials.
 
@@ -431,13 +431,26 @@ Local checks use Node 22 and include `npm ci --dry-run` lockfile checks (not fre
 
 ## Docker run
 
-Copy `.env.example` to `.env`, set a strong `JWT_SECRET`, and optionally configure email credentials. Compose refuses to start without `JWT_SECRET`. Build contexts exclude environment files and local dependencies.
+Start a Docker engine and check that `docker compose version` responds. On macOS you can start Docker Desktop or run `colima start` with Colima installed. Run the remaining commands from the repository root.
+
+Create the root `.env` if it is missing. This command generates a JWT signing secret and keeps an existing `.env` intact.
 
 ```bash
-docker compose up --build
+test -e .env || (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
 ```
 
-Open http://localhost:3000, or open port 3000 on the Docker host's network address from a phone. With `REACT_APP_API_URL` empty, Nginx proxies API requests to the backend container. MongoDB data persists in the `mongo_data` Docker volume. Local services already using ports 3000, 5000 or 27017 must be stopped or Compose port mappings changed. Docker Compose itself has not been run on this machine.
+The website defaults to port 3000. If another app is using that port, add `FRONTEND_PORT=3002` to the root `.env` and open http://localhost:3002. On a phone connected to the same network, use the Docker host's network address with that port. Set `CLIENT_ORIGIN` to the address you want in account emails. See [the Compose environment example](.env.example) for optional email settings.
+
+```bash
+docker compose up --build -d --wait
+docker compose exec backend npm run seed
+```
+
+The seed command is optional for a fresh school. It adds the [demo accounts and records](#schoolsphere-demo-accounts) to the Compose database. Run it only when you want demo data.
+
+Compose starts MongoDB, waits for the API to connect to it, then starts the frontend. The browser connects to Nginx on the published frontend port. Nginx serves React and forwards `/api/` requests to the API, which connects to `mongo:27017` on the internal Docker network. The website's `/api/health` endpoint checks that this path reaches a ready API and database.
+
+Use `docker compose ps` to check container health and `docker compose logs --tail=100` to diagnose startup problems. Use `docker compose down` to remove the running stack. MongoDB keeps its records in the `mongo_data` volume across stops, rebuilds and ordinary `down` runs.
 
 ## Current limitations
 

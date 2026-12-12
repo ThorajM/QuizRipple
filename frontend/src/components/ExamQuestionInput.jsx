@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function ExamQuestionInput({ question, answer, onChange, disabled = false }) {
   const replace = value => onChange({ questionId: question.id, ...value });
-  if (['mcq', 'true-false', 'multiple-select'].includes(question.type)) return <div>
+  if (['mcq', 'true-false', 'multiple-select'].includes(question.type)) return <div className="exam-answer-options">
     {question.options.map(option => <label className="exam-choice" key={option.id}>
       <input type={question.type === 'multiple-select' ? 'checkbox' : 'radio'} name={`exam-${question.id}`}
         disabled={disabled} checked={answer?.optionIds?.includes(option.id) || false} onChange={event => {

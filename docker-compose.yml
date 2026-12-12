@@ -3,14 +3,12 @@ services:
     image: mongo:8
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)"]
       interval: 10s
       timeout: 5s
       retries: 10
     volumes:
       - mongo_data:/data/db
-    ports:
-      - "27017:27017"
 
   backend:
     build:
@@ -18,6 +16,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
+      NODE_ENV: development
       PORT: 5000
       MONGO_URI: mongodb://mongo:27017/schoolSphere
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
@@ -29,8 +28,9 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:3000}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
       REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
     depends_on:
       mongo:
         condition: service_healthy
@@ -39,21 +39,23 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    ports:
-      - "5000:5000"
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        REACT_APP_API_URL: ${REACT_APP_API_URL:-}
     restart: unless-stopped
     depends_on:
       backend:
         condition: service_healthy
+        restart: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ && wget -q -O /dev/null http://127.0.0.1/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     ports:
-      - "3000:80"
+      - "${FRONTEND_PORT:-3000}:80"
 
 volumes:
   mongo_data:
