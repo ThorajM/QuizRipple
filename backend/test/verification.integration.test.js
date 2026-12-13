@@ -6,8 +6,8 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const School = require('../models/School');
-const mail = require('../mail');
-const { tokenHash } = require('../emailVerification');
+const mail = require('../services/mail');
+const { tokenHash } = require('../services/emailVerification');
 
 test('real database school email verification and membership approval', { skip: !process.env.MONGO_TEST_URI }, async t => {
   const uri = process.env.MONGO_TEST_URI;

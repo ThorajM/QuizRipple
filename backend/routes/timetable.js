@@ -5,9 +5,9 @@ const User = require('../models/User');
 const { AcademicYear, SchoolClass, SchoolSection, SchoolSubject, StudentEnrollment } = require('../models/Academic');
 const { Timetable, AuditLog } = require('../models/Operations');
 const TeacherAssignment = require('../models/TeacherAssignment');
-const { fail, schoolRecord, classAccess, reportStudentId, schoolError } = require('../schoolAccess');
+const { fail, schoolRecord, classAccess, reportStudentId, schoolError } = require('../services/schoolAccess');
 
-const { can, requireAccess } = require('../staffAccess');
+const { can, requireAccess } = require('../services/staffAccess');
 const router = express.Router();
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const time = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);

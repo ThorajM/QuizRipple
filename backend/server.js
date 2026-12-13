@@ -92,7 +92,7 @@ const connectDB = async () => {
       minPoolSize: 5,
       maxIdleTimeMS: 30000,
     });
-    await require('./migrateAcademicIndexes')();
+    await require('./migrations/migrateAcademicIndexes')();
     const { Vehicle, Certificate } = require('./models/SchoolModules');
     const { FinanceCategory, FeePlan, FeeInvoice } = require('./models/Finance');
     const { ExamPaper, ExamSitting } = require('./models/Exams');
@@ -100,7 +100,7 @@ const connectDB = async () => {
     const User = require('./models/User');
     await Promise.all([Vehicle.init(), Certificate.init(), FinanceCategory.init(), FeePlan.init(), FeeInvoice.init(), ExamPaper.init(), ExamSitting.init(), AnnouncementRead.init(), User.init()]);
     databaseReady = true;
-    stopExamFinalizer = require('./examService').startExamFinalizer();
+    stopExamFinalizer = require('./services/examService').startExamFinalizer();
     
     console.log('✅ MongoDB connected:', conn.connection.host);
   } catch (error) {

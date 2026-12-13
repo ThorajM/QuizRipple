@@ -8,7 +8,7 @@ const { AcademicYear, SchoolClass, StudentEnrollment } = require('../models/Acad
 const { FinanceCategory, FeePlan, FeeInvoice } = require('../models/Finance');
 const { FeeCategory: LegacyCategory, FeeStructure: LegacyPlan, StudentFee: LegacyInvoice } = require('../models/SchoolModules');
 const { AuditLog } = require('../models/Operations');
-const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../schoolAccess');
+const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../services/schoolAccess');
 
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'student', 'parent'));

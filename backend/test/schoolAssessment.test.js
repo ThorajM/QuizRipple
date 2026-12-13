@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeQuestions, scoreAnswers } = require('../schoolAssessment');
+const { normalizeQuestions, scoreAnswers } = require('../services/schoolAssessment');
 
 const question = () => ({
   text: 'Which is even?',

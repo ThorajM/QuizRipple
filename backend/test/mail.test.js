@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const nodemailer = require('nodemailer');
-const mail = require('../mail');
+const mail = require('../services/mail');
 
 test('school recovery mail uses configured SMTP and rejects incomplete or unsafe configuration before delivery', async () => {
   const keys = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'EMAIL_USER', 'EMAIL_PASS'];

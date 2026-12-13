@@ -6,11 +6,11 @@ const { AcademicYear, SchoolClass, SchoolSection, SchoolSubject, StudentEnrollme
 const { Examination: LegacyPaper } = require('../models/Examination');
 const { ExamPaper, ExamSitting } = require('../models/Exams');
 const { AuditLog } = require('../models/Operations');
-const { fail, schoolRecord, classAccess, teacherClassIds, reportStudentId, schoolToday, schoolError } = require('../schoolAccess');
-const { exact, text, integer, normalizeExamQuestions, editableExamQuestions, studentExamQuestions, normalizeExamDraft, evaluateExam } = require('../examGrading');
-const { finalizeSitting, finalizeExpired } = require('../examService');
+const { fail, schoolRecord, classAccess, teacherClassIds, reportStudentId, schoolToday, schoolError } = require('../services/schoolAccess');
+const { exact, text, integer, normalizeExamQuestions, editableExamQuestions, studentExamQuestions, normalizeExamDraft, evaluateExam } = require('../services/examGrading');
+const { finalizeSitting, finalizeExpired } = require('../services/examService');
 
-const { can } = require('../staffAccess');
+const { can } = require('../services/staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 const staff = requireRoles('admin', 'teacher');

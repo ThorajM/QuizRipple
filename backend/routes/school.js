@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const signToken = require('../sessionToken');
+const signToken = require('../services/sessionToken');
 const crypto = require('crypto');
 const User = require('../models/User');
 const School = require('../models/School');
@@ -11,12 +11,12 @@ const QuizAttempt = require('../models/QuizAttempt');
 const Announcement = require('../models/Announcement');
 const auth = require('../middleware/auth');
 const requireRoles = require('../middleware/roles');
-const { normalizeQuestions, studentQuiz, scoreAnswers, eligibleAssignment } = require('../schoolAssessment');
+const { normalizeQuestions, studentQuiz, scoreAnswers, eligibleAssignment } = require('../services/schoolAssessment');
 const { StudentEnrollment, SchoolClass } = require('../models/Academic');
-const { classAccess, teacherClassIds, schoolError, fail } = require('../schoolAccess');
-const { verificationRequired, sendVerification } = require('../emailVerification');
+const { classAccess, teacherClassIds, schoolError, fail } = require('../services/schoolAccess');
+const { verificationRequired, sendVerification } = require('../services/emailVerification');
 
-const { can, permissions, presets, validGrant } = require('../staffAccess');
+const { can, permissions, presets, validGrant } = require('../services/staffAccess');
 const router = express.Router();
 const staffFilter = req => ({
   schoolId: req.currentUser.schoolId,

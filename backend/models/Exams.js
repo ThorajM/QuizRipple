@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { questionTypes } = require('../examGrading');
+const { questionTypes } = require('../services/examGrading');
 
 const reference = ref => ({ type: mongoose.Schema.Types.ObjectId, ref, required: true });
 const whole = (min, max) => ({ type: Number, min, max, validate: Number.isSafeInteger, required: true });

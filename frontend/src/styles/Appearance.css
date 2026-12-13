@@ -6,7 +6,6 @@
   --gold:#824710; --gold-bg:#fff0d7; --lift:0 16px 50px #3822630c,0 3px 8px #38226306;
   --ui:'Inter Variable',system-ui,sans-serif; --display:'Plus Jakarta Sans Variable',var(--ui);
   --serif:'Fraunces Variable',Georgia,serif;
-  --font-family:var(--ui); --primary:var(--brand); --text-primary:var(--ink); --border-focus:var(--brand);
   color-scheme:light;
 }
 @media screen {
@@ -47,10 +46,6 @@ body { color:var(--ink); background:var(--canvas); font-family:var(--ui) }
 @media(max-width:700px) {
   .ss-auth-story,.ss-recovery-story { padding:18px 22px }
   .ss-auth-form-wrap,.ss-recovery-form-wrap { padding:32px 0 }
-}
-@media(prefers-reduced-motion:reduce) {
-  html { scroll-behavior:auto }
-  *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important }
 }
 .profile-page,.profile-loading {
   --profile-primary:var(--action); --profile-secondary:#502e96; --profile-primary-dark:var(--hover);

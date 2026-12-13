@@ -3,9 +3,9 @@ const auth = require('../middleware/auth');
 const requireRoles = require('../middleware/roles');
 const { AcademicYear, SchoolSection, StudentEnrollment } = require('../models/Academic');
 const { Attendance, AuditLog } = require('../models/Operations');
-const { fail, schoolRecord, classAccess, reportStudentId, schoolError, schoolToday: today } = require('../schoolAccess');
+const { fail, schoolRecord, classAccess, reportStudentId, schoolError, schoolToday: today } = require('../services/schoolAccess');
 
-const { can } = require('../staffAccess');
+const { can } = require('../services/staffAccess');
 const router = express.Router();
 const statuses = ['present', 'absent', 'late', 'half-day', 'leave'];
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&

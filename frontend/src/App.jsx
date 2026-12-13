@@ -2,31 +2,31 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Public pages
-import SchoolSphereLanding from './components/SchoolSphereLanding';
-import SignIn from './components/SignIn';
-import ForgotPassword from './components/ForgotPassword';
-import ResetPassword from './components/ResetPassword';
-import EmailVerification from './components/EmailVerification';
-import InformationPage from './components/InformationPage';
-import Terms from './components/Terms';
-import Privacy from './components/Privacy';
-import CertificatePage from './components/CertificatePage';
-import FeeReceiptPage from './components/FeeReceiptPage';
-import SessionGate from './components/SessionGate';
-import SchoolSignOut, { beginSignOut } from './components/SchoolSignOut';
+import SchoolSphereLanding from './features/site/SchoolSphereLanding';
+import SignIn from './features/auth/SignIn';
+import ForgotPassword from './features/auth/ForgotPassword';
+import ResetPassword from './features/auth/ResetPassword';
+import EmailVerification from './features/auth/EmailVerification';
+import InformationPage from './features/site/InformationPage';
+import Terms from './features/legal/Terms';
+import Privacy from './features/legal/Privacy';
+import CertificatePage from './features/certificates/CertificatePage';
+import FeeReceiptPage from './features/finance/FeeReceiptPage';
+import SessionGate from './features/auth/SessionGate';
+import SchoolSignOut, { beginSignOut } from './features/auth/SchoolSignOut';
 
 // Import styles
 import './styles/common.css';
-import './styles/LegalTheme.css';
-import './styles/SchoolPortal.css';
-import './styles/SchoolEnrollment.css';
-import './styles/WorkspaceTheme.css';
+import './features/legal/LegalTheme.css';
+import './workspaces/SchoolPortal.css';
+import './workspaces/SchoolEnrollment.css';
+import './workspaces/WorkspaceTheme.css';
 import './styles/Appearance.css';
 
-const Profile = React.lazy(() => import('./components/Profile'));
-const SchoolPortal = React.lazy(() => import('./components/SchoolPortal'));
-const PlatformPortal = React.lazy(() => import('./components/PlatformPortal'));
-const ParentPortal = React.lazy(() => import('./components/ParentPortal'));
+const Profile = React.lazy(() => import('./features/account/Profile'));
+const SchoolPortal = React.lazy(() => import('./workspaces/SchoolPortal'));
+const PlatformPortal = React.lazy(() => import('./workspaces/PlatformPortal'));
+const ParentPortal = React.lazy(() => import('./workspaces/ParentPortal'));
 
 function PagePosition() {
   const { pathname } = useLocation();
@@ -38,11 +38,13 @@ function PagePosition() {
   return null;
 }
 
-// Enhanced Protected Route Component with token verification
-const ProtectedRoute = SessionGate;
+// Preserve bookmarks to the retired quiz screens.
+const schoolRedirects = [
+  '/dashboard', '/quiz', '/quiz/:quizId', '/results', '/all-results',
+  '/results/:resultId', '/practice', '/test-quiz'
+];
 
-// Enhanced Public Route Component
-const PublicRoute = ({ children, redirectTo = "/" }) => {
+const PublicRoute = ({ children }) => {
   const [isChecking, setIsChecking] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [workspace, setWorkspace] = useState('/school');
@@ -80,8 +82,7 @@ const PublicRoute = ({ children, redirectTo = "/" }) => {
     );
   }
 
-  // If authenticated, redirect to landing page instead of dashboard
-  return !isAuthenticated ? children : <Navigate to={redirectTo === '/' ? workspace : redirectTo} replace />;
+  return !isAuthenticated ? children : <Navigate to={workspace} replace />;
 };
 
 // Main App Component
@@ -99,17 +100,17 @@ export default function App() {
         const params = new URLSearchParams(window.location.search);
         const successMsg = params.get('success');
         const errorMsg = params.get('error');
-        
+
         if (successMsg) {
           setGlobalSuccess(decodeURIComponent(successMsg));
           setTimeout(() => setGlobalSuccess(''), 5000);
         }
-        
+
         if (errorMsg) {
           setGlobalError(decodeURIComponent(errorMsg));
           setTimeout(() => setGlobalError(''), 5000);
         }
-        
+
         // Clean up URL parameters
         if (successMsg || errorMsg) {
           const url = new URL(window.location);
@@ -117,7 +118,7 @@ export default function App() {
           url.searchParams.delete('error');
           window.history.replaceState({}, '', url);
         }
-        
+
         // Check if we need to initialize user preferences
         const userPrefs = localStorage.getItem('userPreferences');
         if (!userPrefs) {
@@ -131,7 +132,7 @@ export default function App() {
           };
           localStorage.setItem('userPreferences', JSON.stringify(defaultPrefs));
         }
-        
+
         setIsInitialized(true);
       } catch (error) {
         console.error('App initialization error:', error);
@@ -158,17 +159,16 @@ export default function App() {
     }
   }, [globalSuccess]);
 
-  // Enhanced authentication success handler
   const handleAuthSuccess = (userData) => {
     try {
       // Store authentication data
       if (userData.token) {
         localStorage.setItem('authToken', userData.token);
       }
-      
+
       if (userData.user) {
         localStorage.setItem('user', JSON.stringify(userData.user));
-        
+
         // Initialize user stats if not present
         const existingStats = localStorage.getItem('userStats');
         if (!existingStats) {
@@ -183,22 +183,21 @@ export default function App() {
           };
           localStorage.setItem('userStats', JSON.stringify(defaultStats));
         }
-        
+
         setGlobalSuccess(`Welcome ${userData.user.name || userData.user.firstName || 'to SchoolSphere'}!`);
       }
-      
+
     } catch (error) {
       console.error('Error handling auth success:', error);
       setGlobalError('Authentication successful, but there was an error. Please try refreshing the page.');
     }
   };
 
-  // Enhanced authentication error handler
   const handleAuthError = (error) => {
     console.error('Authentication error:', error);
-    
+
     let errorMessage = 'An authentication error occurred. Please try again.';
-    
+
     if (error && typeof error === 'object') {
       if (error.message) {
         errorMessage = error.message;
@@ -208,11 +207,10 @@ export default function App() {
     } else if (typeof error === 'string') {
       errorMessage = error;
     }
-    
+
     setGlobalError(errorMessage);
   };
 
-  // Enhanced logout handler
   const handleLogout = useCallback(() => {
     setSigningOut({ token: beginSignOut() });
   }, []);
@@ -220,9 +218,9 @@ export default function App() {
   // Global error handler for network/app errors
   const handleGlobalError = useCallback((error) => {
     console.error('Global error:', error);
-    
+
     let errorMessage = 'Something went wrong. Please try again.';
-    
+
     if (error && error.message) {
       if (error.message.includes('Failed to fetch')) {
         errorMessage = 'Network error. Please check your internet connection.';
@@ -236,11 +234,10 @@ export default function App() {
         errorMessage = error.message;
       }
     }
-    
+
     setGlobalError(errorMessage);
   }, [handleLogout]);
 
-  // Enhanced global success handler
   const handleGlobalSuccess = useCallback((message) => {
     setGlobalSuccess(message);
   }, []);
@@ -277,7 +274,7 @@ export default function App() {
               <i className="fas fa-check-circle"></i>
               <span>{globalSuccess}</span>
             </div>
-            <button 
+            <button
               className="alert-close"
               onClick={() => setGlobalSuccess('')}
               aria-label="Close success notification"
@@ -286,14 +283,14 @@ export default function App() {
             </button>
           </div>
         )}
-        
+
         {globalError && (
           <div className="global-alert global-error">
             <div className="alert-content" role="alert">
               <i className="fas fa-exclamation-circle"></i>
               <span>{globalError}</span>
             </div>
-            <button 
+            <button
               className="alert-close"
               onClick={() => setGlobalError('')}
               aria-label="Close error notification"
@@ -303,212 +300,52 @@ export default function App() {
           </div>
         )}
 
-        {/* Main Routes */}
         <React.Suspense fallback={<div className="school-loading" role="status">Opening workspace…</div>}>
-        <Routes>
-          <Route path="/certificates/verify" element={<CertificatePage verify />} />
-          <Route path="/certificates/verify/:code" element={<CertificatePage verify />} />
-          <Route path="/certificates/records/:id" element={<ProtectedRoute><CertificatePage /></ProtectedRoute>} />
-          <Route path="/fees/invoices/:id/receipts/:paymentId" element={<ProtectedRoute><FeeReceiptPage /></ProtectedRoute>} />
-          {/* Landing Page - Always accessible */}
-          <Route 
-            path="/" 
-            element={
-              <SchoolSphereLanding />
-            } 
-          />
-          
-          {/* Authentication Routes - Only accessible when not logged in */}
-          <Route 
-            path="/signin" 
-            element={
-              <PublicRoute redirectTo="/">
-                <SignIn 
-                  onSuccess={handleAuthSuccess}
-                  onError={handleAuthError}
-                />
-              </PublicRoute>
-            } 
-          />
-          
-          <Route 
-            path="/signup" 
-            element={
-              <PublicRoute redirectTo="/">
-                <Navigate to="/school" replace />
-              </PublicRoute>
-            } 
-          />
-          
-          <Route 
-            path="/forgot-password" 
-            element={
-              <PublicRoute redirectTo="/">
-                <ForgotPassword 
-                  onError={handleAuthError}
-                  onSuccess={handleGlobalSuccess}
-                />
-              </PublicRoute>
-            } 
-          />
-          
-          <Route 
-            path="/reset-password/:token" 
-            element={
-              <PublicRoute redirectTo="/">
-                <ResetPassword 
+          <Routes>
+            <Route path="/" element={<SchoolSphereLanding />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/certificates/verify" element={<CertificatePage verify />} />
+            <Route path="/certificates/verify/:code" element={<CertificatePage verify />} />
+            {['help', 'contact', '404', 'unauthorized', 'server-error'].map(kind =>
+              <Route key={kind} path={'/' + kind} element={<InformationPage key={kind} kind={kind} />} />
+            )}
+
+            <Route path="/signin" element={<PublicRoute><SignIn onSuccess={handleAuthSuccess} /></PublicRoute>} />
+            <Route path="/signup" element={<PublicRoute><Navigate to="/school" replace /></PublicRoute>} />
+            <Route path="/forgot-password" element={<PublicRoute><ForgotPassword onError={handleAuthError} /></PublicRoute>} />
+            <Route path="/reset-password/:token" element={
+              <PublicRoute>
+                <ResetPassword
                   onSuccess={() => handleGlobalSuccess('Password reset successful! You can now sign in with your new password.')}
                   onError={handleAuthError}
                 />
               </PublicRoute>
-            } 
-          />
+            } />
+            <Route path="/verify-email" element={<EmailVerification />} />
+            <Route path="/verify-email/:token" element={<EmailVerification />} />
 
-          <Route path="/verify-email" element={<EmailVerification />} />
-          <Route path="/verify-email/:token" element={<EmailVerification />} />
+            <Route path="/school" element={
+              <SchoolPortal onError={handleGlobalError} onSuccess={handleGlobalSuccess} onLogout={handleLogout} />
+            } />
+            <Route path="/platform" element={
+              <SessionGate><PlatformPortal onSuccess={handleGlobalSuccess} onLogout={handleLogout} /></SessionGate>
+            } />
+            <Route path="/parent" element={
+              <SessionGate><ParentPortal onError={handleGlobalError} onLogout={handleLogout} /></SessionGate>
+            } />
+            <Route path="/profile" element={
+              <SessionGate><Profile onLogout={handleLogout} onError={handleGlobalError} onSuccess={handleGlobalSuccess} /></SessionGate>
+            } />
+            <Route path="/certificates/records/:id" element={<SessionGate><CertificatePage /></SessionGate>} />
+            <Route path="/fees/invoices/:id/receipts/:paymentId" element={<SessionGate><FeeReceiptPage /></SessionGate>} />
 
-          {/* Protected Routes - Only accessible when logged in */}
-          <Route 
-            path="/dashboard" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-          
-          <Route 
-            path="/quiz" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-          
-          <Route 
-            path="/quiz/:quizId" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* UPDATED: Results route for immediate quiz completion results */}
-          <Route 
-            path="/results" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* NEW: All Results route for quiz history */}
-          <Route 
-            path="/all-results" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* Individual result view by ID */}
-          <Route 
-            path="/results/:resultId" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-          
-          <Route 
-            path="/profile" 
-            element={
-              <ProtectedRoute>
-                <Profile 
-                  onLogout={handleLogout}
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                />
-              </ProtectedRoute>
-            } 
-          />
-
-          <Route
-            path="/school"
-            element={
-              <SchoolPortal
-                onError={handleGlobalError}
-                onSuccess={handleGlobalSuccess}
-                onLogout={handleLogout}
-              />
-            }
-          />
-
-          <Route
-            path="/platform"
-            element={
-              <ProtectedRoute>
-                <PlatformPortal
-                  onError={handleGlobalError}
-                  onSuccess={handleGlobalSuccess}
-                  onLogout={handleLogout}
-                />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/parent"
-            element={
-              <ProtectedRoute>
-                <ParentPortal onError={handleGlobalError} onLogout={handleLogout} />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Practice and Testing Routes */}
-          <Route
-            path="/practice"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-
-          {/* NEW: Test environment route for development */}
-          <Route 
-            path="/test-quiz" 
-            element={
-              <ProtectedRoute>
-                <Navigate to="/school" replace />
-              </ProtectedRoute>
-            } 
-          />
-
-          {/* Semi-Public Routes */}
-          <Route 
-            path="/leaderboard" 
-            element={
-              <Navigate to="/school" replace />
-            } 
-          />
-
-          {/* Legal/Static Routes - Always accessible */}
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/privacy" element={<Privacy />} />
-          
-          {['help', 'contact', '404', 'unauthorized', 'server-error'].map(kind =>
-            <Route key={kind} path={'/' + kind} element={<InformationPage key={kind} kind={kind} />} />
-          )}
-          {/* Catch all route - redirect to 404 */}
-          <Route path="*" element={<Navigate to="/404" replace />} />
-        </Routes>
+            {schoolRedirects.map(path =>
+              <Route key={path} path={path} element={<SessionGate><Navigate to="/school" replace /></SessionGate>} />
+            )}
+            <Route path="/leaderboard" element={<Navigate to="/school" replace />} />
+            <Route path="*" element={<Navigate to="/404" replace />} />
+          </Routes>
         </React.Suspense>
       </div>
     </Router>

@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const auth = require('../middleware/auth');
 const User = require('../models/User');
-const signToken = require('../sessionToken');
+const signToken = require('../services/sessionToken');
 const router = express.Router();
 
 // Get user profile with basic stats

@@ -3,9 +3,9 @@ const Announcement = require('../models/Announcement');
 const AnnouncementRead = require('../models/AnnouncementRead');
 const auth = require('../middleware/auth');
 const requireRoles = require('../middleware/roles');
-const { fail, schoolRecord, schoolError } = require('../schoolAccess');
+const { fail, schoolRecord, schoolError } = require('../services/schoolAccess');
 
-const { can } = require('../staffAccess');
+const { can } = require('../services/staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 const visible = user => ({

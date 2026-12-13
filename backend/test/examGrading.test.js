@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeExamQuestions, editableExamQuestions, studentExamQuestions, normalizeExamDraft, evaluateExam } = require('../examGrading');
+const { normalizeExamQuestions, editableExamQuestions, studentExamQuestions, normalizeExamDraft, evaluateExam } = require('../services/examGrading');
 
 const source = [
   { type: 'mcq', text: 'Single choice', marks: 3, options: ['No', 'Yes'], correctAnswers: [1], explanation: 'Private answer explanation' },

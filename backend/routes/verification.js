@@ -2,8 +2,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { rateLimit } = require('express-rate-limit');
 const User = require('../models/User');
-const { sendVerification, tokenHash } = require('../emailVerification');
-const { fail, schoolError } = require('../schoolAccess');
+const { sendVerification, tokenHash } = require('../services/emailVerification');
+const { fail, schoolError } = require('../services/schoolAccess');
 
 const router = express.Router();
 const limiter = rateLimit({

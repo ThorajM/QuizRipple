@@ -1,26 +1,18 @@
-# Environment variables
+# Local credentials and environment overrides
 .env
-backend/.env
-frontend/.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
-# Dependencies
+# Dependencies and generated output
 node_modules/
-backend/node_modules/
-frontend/node_modules/
-
-# Build outputs
-dist/
 build/
-backend/dist/
-frontend/dist/
-frontend/build/
+dist/
+coverage/
+.vite/
+logs/
+*.log
 
-# OS files
+# Local tools and OS metadata
 .DS_Store
 Thumbs.db
-
 .fake

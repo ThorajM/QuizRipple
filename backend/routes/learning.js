@@ -4,7 +4,7 @@ const requireRoles = require('../middleware/roles');
 const { SchoolSection, SchoolSubject, StudentEnrollment } = require('../models/Academic');
 const { Homework, HomeworkSubmission, StudyMaterial } = require('../models/SchoolModules');
 const { AuditLog } = require('../models/Operations');
-const { fail, schoolRecord, classAccess, teacherClassIds, reportStudentId, schoolError } = require('../schoolAccess');
+const { fail, schoolRecord, classAccess, teacherClassIds, reportStudentId, schoolError } = require('../services/schoolAccess');
 
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));

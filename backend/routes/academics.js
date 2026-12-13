@@ -11,9 +11,9 @@ const { FeePlan, FeeInvoice } = require('../models/Finance');
 const { Examination } = require('../models/Examination');
 const { ExamPaper } = require('../models/Exams');
 const Assignment = require('../models/Assignment');
-const { fail, schoolRecord, teacherClassIds, schoolError, schoolToday } = require('../schoolAccess');
+const { fail, schoolRecord, teacherClassIds, schoolError, schoolToday } = require('../services/schoolAccess');
 
-const { can, requireAccess } = require('../staffAccess');
+const { can, requireAccess } = require('../services/staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher'));
 

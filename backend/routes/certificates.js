@@ -7,7 +7,7 @@ const School = require('../models/School');
 const { StudentEnrollment } = require('../models/Academic');
 const { Certificate, CertificateTemplate } = require('../models/SchoolModules');
 const { AuditLog } = require('../models/Operations');
-const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../schoolAccess');
+const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../services/schoolAccess');
 
 const router = express.Router();
 const types = ['bonafide', 'transfer', 'character', 'course', 'achievement'];

@@ -5,9 +5,9 @@ const requireRoles = require('../middleware/roles');
 const User = require('../models/User');
 const { LibraryBook, BookIssue } = require('../models/SchoolModules');
 const { AuditLog } = require('../models/Operations');
-const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../schoolAccess');
+const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../services/schoolAccess');
 
-const { can, requireAccess } = require('../staffAccess');
+const { can, requireAccess } = require('../services/staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 const fields = ['title', 'author', 'isbn', 'publisher', 'category', 'quantity', 'status'];

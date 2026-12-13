@@ -36,7 +36,7 @@ test('real database school workflow and access boundaries', { skip: !process.env
   const uri = process.env.MONGO_TEST_URI;
   assert.match(new URL(uri).pathname, /\/[a-zA-Z0-9_-]+_test$/, 'Use a dedicated database ending in _test');
   await mongoose.connect(uri);
-  await require('../migrateAcademicIndexes')();
+  await require('../migrations/migrateAcademicIndexes')();
   const schoolIds = [];
   const tokenHashes = [];
   const app = express();
@@ -603,7 +603,7 @@ test('real database school workflow and access boundaries', { skip: !process.env
     assert.ok(await AnnouncementRead.exists({ announcementId: parentNotice._id, userId: parent._id }));
   });
   await t.test('durable reset links survive a fresh router and consume atomically without exposing hashes or retaining old sessions', async () => {
-    const mail = require('../mail');
+    const mail = require('../services/mail');
     const send = mail.sendMail;
     const messages = [];
     mail.sendMail = async message => { messages.push(message); };
@@ -656,7 +656,7 @@ test('real database school workflow and access boundaries', { skip: !process.env
     }
   });
   await t.test('expired links and failed mail do not reset passwords or leave usable undelivered secrets', async () => {
-    const mail = require('../mail');
+    const mail = require('../services/mail');
     const send = mail.sendMail;
     const user = await User.findOne({ schoolId: first.school._id, email: `${prefix}-recovery@example.invalid` });
     const expiredToken = crypto.randomBytes(32).toString('hex');
@@ -1500,7 +1500,7 @@ test('real database school workflow and access boundaries', { skip: !process.env
     assert.equal(Date.parse(attempt.expiresAt) - Date.parse(attempt.startedAt), 60000);
     const answers = [{ questionId: objective.questions[0].id, optionIds: objective.questions[0].correctOptionIds }];
     attempt = (await call(`/exams/papers/${objective._id}/answers`, student.token, { revision: 0, answers }, 200, 'PATCH')).attempt;
-    const { ExamSitting } = require('../models/Exams'), { finalizeExpired } = require('../examService');
+    const { ExamSitting } = require('../models/Exams'), { finalizeExpired } = require('../services/examService');
     const expiresAt = new Date(Date.now() - 60000);
     await ExamSitting.updateOne({ _id: attempt._id, schoolId: first.school._id }, { $set: { startedAt: new Date(expiresAt.getTime() - 60000), expiresAt } });
     await Promise.all([

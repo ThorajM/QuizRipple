@@ -2,9 +2,9 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
-const mail = require('../mail');
-const { fail, schoolError } = require('../schoolAccess');
-const { applicationOrigin } = require('../emailVerification');
+const mail = require('../services/mail');
+const { fail, schoolError } = require('../services/schoolAccess');
+const { applicationOrigin } = require('../services/emailVerification');
 
 const router = express.Router();
 router.use((req, res, next) => {

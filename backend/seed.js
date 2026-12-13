@@ -12,8 +12,8 @@ const TeacherAssignment = require('./models/TeacherAssignment');
 const Announcement = require('./models/Announcement');
 const Quiz = require('./models/Quiz');
 const Assignment = require('./models/Assignment');
-const { normalizeQuestions } = require('./schoolAssessment');
-const { schoolToday } = require('./schoolAccess');
+const { normalizeQuestions } = require('./services/schoolAssessment');
+const { schoolToday } = require('./services/schoolAccess');
 
 async function seedAccount(email, password, fields) {
   return User.findOneAndUpdate({ email }, {
@@ -81,7 +81,7 @@ async function seedSchoolwork(school, grade, section, subject, admin, teacher, s
 async function seed() {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo seeding is disabled in production');
   await mongoose.connect(process.env.MONGO_URI);
-  await require('./migrateAcademicIndexes')();
+  await require('./migrations/migrateAcademicIndexes')();
 
   const superPassword = process.env.SUPERADMIN_PASSWORD || 'SuperAdmin123!';
   await seedAccount('superadmin@schoolsphere.local', superPassword, { name: 'SchoolSphere Super Admin', role: 'superadmin' });
