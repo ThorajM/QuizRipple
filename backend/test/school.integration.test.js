@@ -1535,6 +1535,52 @@ test('real database school workflow and access boundaries', { skip: !process.env
     await call(`/attendance/roster?${query({ classId: grade._id, sectionId: section._id, date: day })}`, teacher.token, undefined, 403);
     assert.equal((await call('/school/submissions', first.token)).submissions.length, 1);
   });
+  await t.test('only the school admin can grant, customize and revoke teacher permissions', async () => {
+    const path = `/school/people/${teacher.user.id}/access`;
+    const put = (token, grant, status = 200) => call(path, token, grant, status, 'PUT');
+    const catalog = (await call('/school/people', first.token)).roleCatalog;
+    const principal = { title: 'Principal', permissions: catalog.presets.Principal, revision: 0 };
+    for (const token of [teacher.token, parentToken, student.token]) {
+      await put(token, principal, 403);
+      await call(path, token, undefined, 403);
+    }
+    await put(second.token, principal, 404);
+    await call(`/school/people/${student.user.id}/access`, first.token, principal, 404, 'PUT');
+    await put(first.token, { ...principal, permissions: ['admin'] }, 400);
+    await put(first.token, { ...principal, title: 'admin' }, 400);
+    await put(first.token, { ...principal, role: 'admin' }, 400);
+    await put(first.token, principal);
+    const me = await call('/school/me', teacher.token);
+    assert.equal(me.user.role, 'teacher');
+    assert.equal(me.user.staffAccess.title, 'Principal');
+    assert.equal(me.school.teacherJoinCode, undefined);
+    await call('/school/people', teacher.token, undefined, 403);
+    await call('/academics/audit', teacher.token, undefined, 403);
+    await call('/academics/teacher-assignments', teacher.token, {}, 403);
+    await call('/school/profile', teacher.token, { name: 'Forbidden' }, 403, 'PATCH');
+    await put(teacher.token, principal, 403);
+    await put(first.token, principal, 409);
+    for (const scope of ['academics', 'attendance', 'timetable', 'examinations']) {
+      const data = await call('/academics?scope=' + scope, teacher.token);
+      assert.ok(data.classes.length);
+      if (scope !== 'academics') assert.equal(data.enrollments.length, 0);
+    }
+    assert.equal((await call('/school/submissions', teacher.token)).submissions.length, 1);
+    assert.ok((await call('/exams/papers', teacher.token)).total > 0);
+    await call('/attendance', teacher.token);
+    await call('/school/announcements', teacher.token, { title: 'Family day', message: 'Meet us', audience: 'parents' }, 201);
+    await call('/library/sync', teacher.token, {});
+    await put(first.token, { title: 'Dean', permissions: ['results'], revision: 1 });
+    await call('/academics?scope=timetable', teacher.token, undefined, 403);
+    await call('/library/sync', teacher.token, {}, 403);
+    assert.equal((await call('/school/submissions', teacher.token)).submissions.length, 1);
+    await put(first.token, { title: 'Teacher', permissions: [], revision: 2 });
+    assert.equal((await call('/school/submissions', teacher.token)).submissions.length, 0);
+    const access = await call(path, first.token);
+    assert.equal(access.history.length, 3);
+    assert.equal(access.history[0].before.title, 'Dean');
+    assert.equal(access.history[0].after.title, 'Teacher');
+  });
   await t.test('logout revokes the actual token and immediate sign-in creates a new session', async () => {
     tokenHashes.push(crypto.createHash('sha256').update(student.token).digest('hex'));
     await call('/auth/logout', student.token, {});

@@ -4,8 +4,8 @@ import { schoolRequest, schoolCurrencies as currencies, currencyDigits as digits
 
 const emptyBook = { title: '', author: '', isbn: '', publisher: '', category: '', quantity: 1, status: 'active' };
 
-export default function LibraryWorkspace({ role, students = [], initialStudentId = '' }) {
-  const admin = role === 'admin';
+export default function LibraryWorkspace({ schoolWide = false, role, students = [], initialStudentId = '' }) {
+  const admin = (role === 'admin' || schoolWide);
   const [mode, setMode] = useState(role === 'parent' ? 'loans' : 'books');
   const [studentId, setStudentId] = useState(initialStudentId);
   const [status, setStatus] = useState('all');

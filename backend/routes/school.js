@@ -16,6 +16,7 @@ const { StudentEnrollment, SchoolClass } = require('../models/Academic');
 const { classAccess, teacherClassIds, schoolError, fail } = require('../schoolAccess');
 const { verificationRequired, sendVerification } = require('../emailVerification');
 
+const { can, permissions, presets, validGrant } = require('../staffAccess');
 const router = express.Router();
 const staffFilter = req => ({
   schoolId: req.currentUser.schoolId,
@@ -56,6 +57,7 @@ const publicUser = user => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  ...(user.role === 'teacher' && validGrant(user.staffAccess) ? { staffAccess: user.staffAccess } : {}),
   schoolId: user.schoolId,
   className: user.className,
   isActive: user.isActive !== false,
@@ -236,7 +238,7 @@ router.get('/overview', auth, async (req, res) => {
   const user = req.currentUser;
   const schoolId = user.schoolId;
   const announcementFilter = { schoolId, archivedAt: null };
-  if (user.role !== 'admin') announcementFilter.audience = { $in: ['all', `${user.role}s`] };
+  if (!can(user, 'notices')) announcementFilter.audience = { $in: ['all', `${user.role}s`] };
   const assignmentFilter = user.role === 'student' ? await studentAssignments(user) : await managedAssignments(req);
   const [teachers, students, quizzes, assignments, announcements] = await Promise.all([
     User.countDocuments({ schoolId, role: 'teacher' }),
@@ -250,10 +252,45 @@ router.get('/overview', auth, async (req, res) => {
 
 router.get('/people', auth, requireRoles('admin'), async (req, res) => {
   const users = await User.find({ schoolId: req.currentUser.schoolId })
-    .select('-password')
+    .select('name email role className isActive emailVerificationRequired emailVerifiedAt staffAccess')
     .sort({ role: 1, name: 1 })
     .lean();
-  res.json({ success: true, users });
+  res.json({ success: true, users, roleCatalog: { permissions, presets } });
+});
+
+const teacherFilter = req => {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) fail(400, 'Select a teacher');
+  return { _id: req.params.id, schoolId: req.currentUser.schoolId, role: 'teacher' };
+};
+
+router.get('/people/:id/access', requireRoles('admin'), async (req, res) => {
+  const teacher = await User.findOne(teacherFilter(req)).select('staffAccess +staffAccessHistory').lean();
+  if (!teacher) fail(404, 'Teacher not found in this school');
+  res.json({ success: true, staffAccess: teacher.staffAccess, history: teacher.staffAccessHistory || [] });
+});
+
+router.put('/people/:id/access', requireRoles('admin'), async (req, res) => {
+  const grant = req.body;
+  if (!validGrant(grant) || !Number.isSafeInteger(grant.revision) || grant.revision < 0 ||
+      Object.keys(grant).some(key => !['title', 'permissions', 'revision'].includes(key))) {
+    fail(400, 'Select a valid role and permissions, or choose Teacher to remove extra permissions');
+  }
+  const record = await User.findOne(teacherFilter(req)).select('staffAccess isActive').lean();
+  if (!record) fail(404, 'Teacher not found in this school');
+  if (record.isActive === false && grant.title !== 'Teacher') fail(409, 'Activate the teacher before assigning a role');
+  const previous = record.staffAccess || { title: 'Teacher', permissions: [], revision: 0 };
+  if (previous.revision !== grant.revision) fail(409, 'Access changed. Refresh the page before editing again.');
+  const staffAccess = { ...grant, revision: previous.revision + 1 };
+  const entry = { at: new Date(), actor: req.currentUser.name, actorId: req.currentUser._id, before: previous, after: staffAccess };
+  const saved = await User.updateOne({
+    ...teacherFilter(req), isActive: record.isActive,
+    'staffAccess.revision': record.staffAccess ? previous.revision : { $exists: false }
+  }, {
+    $set: { staffAccess },
+    $push: { staffAccessHistory: { $each: [entry], $position: 0, $slice: 25 } }
+  }, { runValidators: true });
+  if (!saved.matchedCount) fail(409, 'Account changed. Refresh the page before editing again.');
+  res.json({ success: true, staffAccess, entry });
 });
 
 router.post('/people', auth, requireRoles('admin'), async (req, res) => {
@@ -322,8 +359,8 @@ router.post('/announcements', auth, requireRoles('admin', 'teacher'), async (req
       !['all', 'teachers', 'students', 'parents'].includes(audience)) {
     return res.status(400).json({ success: false, message: 'Title, message, and a valid audience are required' });
   }
-  if (audience === 'parents' && req.currentUser.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Only school administrators can publish parent-only school notices' });
+  if (audience === 'parents' && !can(req.currentUser, 'notices')) {
+    return res.status(403).json({ success: false, message: 'Parent-only notices require school notice management access' });
   }
   const item = await Announcement.create({
     schoolId: req.currentUser.schoolId,
@@ -535,7 +572,7 @@ router.post('/assignments/:id/submit', auth, requireRoles('student'), async (req
 
 router.get('/submissions', auth, requireRoles('admin', 'teacher'), async (req, res) => {
   const filter = { schoolId: req.currentUser.schoolId };
-  if (req.currentUser.role === 'teacher') {
+  if (!can(req.currentUser, 'results')) {
     filter.assignmentId = { $in: await Assignment.find(await managedAssignments(req)).distinct('_id') };
   }
   const submissions = await QuizSubmission.find(filter)
@@ -551,7 +588,7 @@ router.get('/progress', requireRoles('admin', 'teacher', 'student'), async (req,
   const user = req.currentUser;
   const filter = { schoolId: user.schoolId };
   if (user.role === 'student') filter.studentId = user._id;
-  if (user.role === 'teacher') {
+  if (user.role === 'teacher' && !can(user, 'results')) {
     filter.assignmentId = { $in: await Assignment.find(await managedAssignments(req)).distinct('_id') };
   }
   const submissions = await QuizSubmission.find(filter)

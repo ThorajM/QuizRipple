@@ -1,0 +1,212 @@
+/* Shared school, family and platform workspaces */
+.school-portal,.school-onboarding,.school-test,.ss-recovery,.ss-enrollment.school-onboarding { font-family:var(--ui); color:var(--ink) }
+.school-portal :is(h1,h2,h3),.school-onboarding :is(h1,h2),.ss-auth :is(h1,h2),.ss-recovery :is(h1,h2) { font-family:var(--display); font-weight:750; color:var(--ink); letter-spacing:-.035em }
+.school-portal h2 { font-size:18px }
+.school-portal h3 { font-size:15px }
+.school-portal button { border-radius:9px }
+.school-portal button:focus:not(:focus-visible),.ss-site a:focus:not(:focus-visible) { outline:none }
+.school-portal :is(input,select,textarea):focus,.ss-auth input:focus,.ss-enrollment input:focus { outline:2px solid #245bea55; outline-offset:1px; border-color:var(--brand) }
+.school-portal button.school-primary,.school-onboarding button.school-primary,.school-module-tabs button:is(.active,[aria-pressed=true]),.school-test button.school-primary { background:var(--brand); color:#fff; border-color:var(--brand) }
+.school-portal button.school-primary:hover:not(:disabled),.school-module-tabs button:is(.active,[aria-pressed=true]):hover:not(:disabled) { background:#1849cc; color:#fff; border-color:#1849cc }
+.school-content .school-panel,.school-grid>section,.school-stats article,.assignment-card,.school-onboarding .school-card { border-radius:16px; box-shadow:0 3px 10px #193a7305,0 1px 2px #193a7304 }
+.school-content .school-form label { font-size:13px }
+.school-form :is(input,textarea,select) { font-weight:450 }
+.school-content .school-table th { font-size:12px; letter-spacing:0 }
+.school-content .school-table td { font-size:13px; vertical-align:middle }
+.school-content .school-table td button { font-size:12px }
+.school-portal .school-badge { background:#e6f9f3; color:#06765c; border:none; border-radius:18px; font-weight:600 }
+.school-portal .school-header { border:none; padding-bottom:0 }
+.workspace-welcome h2 { font:750 28px/1.2 var(--display) }
+.workspace-welcome h2 em { font-style:normal; font-weight:750 }
+.school-sidebar { background:#fff; color:var(--ink); border-right:1px solid var(--line); padding:20px 12px 10px; z-index:2 }
+.workspace-sidebar-top { border-color:var(--line); padding:0 0 20px; margin-bottom:20px }
+.school-brand { gap:10px; padding-inline:10px }
+.workspace-brand-copy { gap:3px }
+.workspace-brand-copy strong { font:800 19px var(--display); letter-spacing:-.8px }
+.workspace-brand-copy>span { color:var(--soft); font-weight:500; text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+.school-sidebar nav { scrollbar-color:#d4dff1 transparent }
+.workspace-nav-group { margin-bottom:17px }
+.workspace-nav-group>p { font:650 10px var(--ui); color:#71809d; letter-spacing:1.1px; margin-bottom:7px }
+.school-sidebar nav button { padding:9px 12px; font-size:13px; color:#445572; font-weight:500; gap:11px }
+.school-sidebar nav button>svg { width:18px; height:18px; opacity:1 }
+.school-sidebar nav button:hover,.school-home:hover { color:var(--brand); background:var(--canvas) }
+.school-sidebar nav button.active { color:#1a54df; background:#e9f1ff; font-weight:650 }
+.school-home,.workspace-menu-toggle { color:var(--soft); border-color:var(--line); font-weight:550 }
+.workspace-sidebar-footer { border-color:var(--line); padding-top:8px }
+.school-content { --gutter:clamp(24px,3vw,48px); padding:0 var(--gutter) 48px }
+.workspace-tools { display:flex; align-items:center; gap:16px; background:white; border-bottom:1px solid var(--line); margin:0 calc(-1 * var(--gutter)) 26px; padding:17px var(--gutter); min-height:81px }
+.workspace-tools h1 { font-size:clamp(21px,1.8vw,27px); margin:0 auto 0 0; min-width:0; overflow-wrap:anywhere }
+.workspace-tools button { display:flex; align-items:center; gap:10px; background:none; border:0; color:var(--ink); font-size:13px; padding:9px }
+.workspace-tools .tools-find { background:var(--canvas); border:1px solid var(--line); padding:8px 12px; color:var(--soft); font-weight:450; width:clamp(185px,21vw,320px) }
+.tools-find kbd { margin-left:auto; font:500 11px var(--ui); border-radius:5px; border:1px solid var(--line); background:white; padding:3px 6px }
+.workspace-tools .tools-account { border-radius:0; border-left:1px solid var(--line); padding:0 0 0 20px; max-width:30% }
+.workspace-avatar { flex-shrink:0; color:#1b51cf; background:#e0ebff; font-weight:700; font-size:14px }
+.school-user span { text-transform:capitalize; margin-top:2px }
+.workspace-dialog { position:fixed; width:min(510px,94vw); border:0; background:white; border-radius:16px; padding:0 14px 16px; box-shadow:0 28px 90px #10254833; margin:auto; max-height:70dvh; color:var(--ink) }
+.workspace-dialog::backdrop { background:#0c1b4266; backdrop-filter:blur(4px) }
+.workspace-dialog>div { display:flex; align-items:center; border-bottom:1px solid var(--line); padding:12px 4px; gap:12px; position:sticky; top:0; background:white; margin-bottom:8px }
+.workspace-dialog>button { width:100%; text-align:left; padding:12px }
+.workspace-dialog>button svg:last-child { margin-left:auto }
+.section-note { color:var(--soft); margin:0 0 20px; font-size:14px }
+/* Daily overview */
+.day-banner { position:relative; overflow:hidden; background:linear-gradient(110deg,#e2edff,#dceeff 52%,#bcdfff); border:1px solid #d2e4fe; border-radius:18px; padding:32px 34px; min-height:192px; display:flex; align-items:center }
+.day-banner>div { position:relative; width:58%; z-index:1; overflow-wrap:anywhere }
+.day-banner p { margin:0; display:flex; align-items:center; gap:8px; color:#2052b3; font-size:13px; font-weight:550 }
+.day-banner h2 { font-size:clamp(25px,2.38vw,39px); line-height:1.24; margin:13px 0 8px; font-weight:800; letter-spacing:-.045em }
+.day-banner span { color:#415b82; font-size:14px }
+.day-banner b { padding:0 4px }
+.day-banner .campus-art { position:absolute; bottom:-5%; right:0; height:104%; width:auto; max-width:48%; mask-image:linear-gradient(to right,transparent,black 20%) }
+.day-stats,.day-panels,.role-grid { display:grid; gap:18px; margin-top:20px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+.day-stats:has(>:only-child),.day-stats:has(>:nth-child(3):last-child) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.day-stats button,.day-action { display:flex; align-items:center; gap:15px; text-align:left; min-width:0; color:var(--soft); font-size:13px; font-weight:500 }
+.day-stats button { padding:22px; background:white; border:1px solid var(--line); border-radius:15px; box-shadow:0 2px 5px #193a7305 }
+.day-stats strong { display:block; color:var(--ink); font:750 29px/1.2 var(--display); margin-top:4px; letter-spacing:-1px }
+.day-symbol { flex-shrink:0; display:grid; place-items:center; border-radius:13px; width:46px; height:46px; background:#e7f0ff; color:#2362ef }
+.day-stats .day-symbol svg { width:24px; height:24px }
+:nth-child(2)>.day-symbol { background:#eee9ff; color:#764de3 }
+:nth-child(3)>.day-symbol { background:#ddf8f4; color:#008c82 }
+:nth-child(4)>.day-symbol { background:#fff0dd; color:#c3680c }
+.day-stats button>svg,.day-action>svg { margin-left:auto; color:#8da0bd; flex-shrink:0 }
+.day-panels { grid-template-columns:1.1fr 1fr }
+.day-panels .school-panel { padding:22px 25px }
+.day-panels h2 { margin:0 }
+.day-action { padding:15px 0; width:100%; border:0; background:transparent; border-bottom:1px solid var(--line); border-radius:0!important }
+.day-action:last-child { border:none; padding-bottom:6px }
+.day-panels .day-action:hover:not(:disabled) { background:var(--canvas); border-color:var(--line) }
+.day-action strong { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; font-weight:600 }
+.day-action small { font-size:12px; font-weight:400 }
+.day-action .day-symbol { width:38px; height:38px; border-radius:11px }
+.day-panels header,.access-editor header { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.day-panels header button { display:flex; align-items:center; gap:7px; color:var(--brand); border:0; padding:4px; font-size:12px }
+.day-panels article { padding:18px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.day-panels article:last-child { border:none }
+.day-panels small { color:var(--soft) }
+.day-panels h3 { margin:7px 0 }
+.day-panels p { color:var(--soft); font-size:13px; margin:0; white-space:pre-line }
+.day-empty { text-align:center; padding:62px 10px 24px }
+.day-empty>svg { color:var(--brand); background:#eaf2ff; border-radius:50%; padding:14px; width:55px; height:55px }
+.day-empty button { margin-top:12px; font-size:13px }
+/* Staff directory and access controls */
+.directory-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
+.directory-toolbar h2 { margin:0 auto 0 0 }
+.directory-toolbar input { max-width:280px }
+.directory-toolbar select { max-width:180px }
+.role-grid { grid-template-columns:minmax(255px, .8fr) minmax(0,1.55fr); align-items:start }
+.role-grid h2 { margin:0 }
+.role-grid p,.role-grid small { display:block; color:var(--soft); font-size:13px; line-height:1.55; margin:4px 0 0 }
+.role-grid strong { font-weight:600 }
+.role-grid .school-panel { margin:0 }
+.role-list h2 small { display:inline; margin-left:6px }
+.directory-search { position:relative; display:block; margin:18px 0 10px }
+.directory-search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--soft) }
+.directory-search input { padding-left:36px; font-size:13px }
+.role-list>div { max-height:55vh; overflow:auto }
+.role-list button { width:100%; color:var(--brand); font-size:13px; margin-top:12px }
+.role-list>div button { display:flex; text-align:left; gap:12px; padding:13px; align-items:center; color:var(--ink); border:1px solid transparent; margin-top:4px; overflow-wrap:anywhere }
+.role-list>div button svg { flex-shrink:0 }
+.role-list>div button[aria-pressed=true] { background:#eaf2ff; border-color:#b5d0ff; color:#1d50d0 }
+.role-list>div button small { margin-top:2px; font-size:12px }
+.access-editor header { justify-content:flex-start; padding-bottom:18px; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.access-editor form { margin:18px 0; display:grid; gap:14px }
+.access-label { display:grid; gap:7px; font-weight:600; font-size:13px }
+.access-label select { font-size:14px; font-weight:450 }
+.access-editor fieldset { padding:0; margin:0; border:none; min-width:0 }
+.access-editor legend { font-weight:650 }
+.access-editor fieldset label { display:flex; align-items:flex-start; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); cursor:pointer }
+.access-editor input[type=checkbox] { margin:2px 0 0; flex:0 0 18px; height:18px; accent-color:var(--brand) }
+.access-editor .school-message { margin:0 }
+.access-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
+.access-actions button { font-size:13px }
+.access-editor summary { color:var(--brand); font-size:13px; cursor:pointer; padding:12px 0 0; border-top:1px solid var(--line) }
+.access-editor summary svg { vertical-align:middle; margin-inline:5px }
+.ss-auth-story,.ss-recovery-story { background:linear-gradient(145deg,#eef6ff,#bedfff); padding-bottom:0; min-width:0 }
+.ss-auth-story .campus-art,.ss-recovery-story .campus-art { width:calc(100% + 110px); max-width:none; margin:auto 0 0 }
+.ss-auth-story-copy,.ss-recovery-copy { margin-top:clamp(40px,8vh,105px); padding-bottom:20px }
+.ss-auth-story h1,.ss-recovery-story h1 { font-size:clamp(38px,4.45vw,76px); font-weight:800; letter-spacing:-.05em; margin-block:12px }
+.ss-auth-story h1 em,.ss-enrollment .school-hero em,.ss-recovery-story h1 em { font:inherit; color:var(--brand) }
+.ss-auth :is(.ss-auth-help,.ss-auth-session-note,.ss-auth-tag,.ss-auth-label-row a) { font-size:12px }
+.ss-auth a:not(.ss-logo,.ss-button),.ss-auth-tag { color:#1a54d6 }
+.ss-enrollment .school-hero h1 { font-weight:800 }
+.ss-enrollment .school-hero { padding-top:30px }
+.ss-enrollment .school-mode-tabs button.active { color:var(--brand) }
+@media (min-width:801px) {
+  .ss-enrollment .school-card { max-width:760px }
+  .ss-enrollment .school-form { grid-template-columns:1fr 1fr }
+  .ss-enrollment .school-form>:not(label) { grid-column:1/-1 }
+}
+@media(max-width:1250px) {
+  .day-stats { gap:12px }
+  .day-stats button { padding:18px 14px; gap:10px }
+  .day-stats button>svg { display:none }
+}
+@media(max-width:1100px) {
+  .day-stats:not(:has(>:nth-child(3):last-child)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .day-panels,.role-grid { grid-template-columns:minmax(0,1fr) }
+  .day-panels .school-panel { margin-bottom:0 }
+  .day-banner { padding:24px; min-height:160px }
+  .workspace-tools { gap:9px }
+  .tools-account .school-user,.workspace-tools .tools-find span,.tools-find kbd { display:none }
+  .workspace-tools .tools-find { width:auto; padding:10px }
+  .role-list>div { max-height:215px }
+}
+@media(max-width:800px) {
+  .school-sidebar { position:sticky; padding:12px 16px; border:0; border-bottom:1px solid var(--line); box-shadow:0 2px 8px #0d286005 }
+  .workspace-sidebar-top { margin:0; border:none; padding:0 }
+  .school-brand { padding:0; min-width:0 }
+  .workspace-brand-copy strong { font-size:17px }
+  .workspace-brand-icon { flex-basis:33px; height:33px }
+  .workspace-sidebar-body { max-height:calc(100dvh - 82px); overflow:auto }
+  .school-sidebar nav { flex-shrink:0 }
+  .school-content { --gutter:18px; padding-top:0 }
+  .workspace-tools { gap:3px; margin:0 0 16px; background:none; border:none; min-height:0; padding:18px 0 0 }
+  .workspace-tools .tools-account { padding:0 3px 0 6px; border:0 }
+  .workspace-tools .tools-find { border:none; padding:9px }
+  .workspace-tools h1 { font-size:22px }
+  .workspace-avatar { width:34px; height:34px; font-size:12px }
+  .day-stats,.day-panels,.role-grid { gap:12px; margin-top:14px }
+  .directory-toolbar input,.directory-toolbar select { max-width:none }
+  .directory-search input { padding-left:38px }
+  .school-portal :is(button,input,select,textarea) { scroll-margin-top:85px }
+}
+@media(max-width:600px) {
+  .day-banner { min-height:204px; padding:18px 18px 121px; align-items:flex-start }
+  .day-banner>div { width:100% }
+  .day-banner p,.day-banner span { font-size:12px }
+  .day-banner h2 { font-size:23px; margin:8px 0 4px }
+  .day-banner .campus-art { width:66%; max-width:66%; height:auto; max-height:125px; bottom:-9px; right:-5px }
+  .day-stats button { padding:15px 12px; font-size:12px; gap:9px }
+  .day-stats .day-symbol { width:35px; height:35px; border-radius:10px }
+  .day-stats .day-symbol svg { width:20px; height:20px }
+  .day-stats strong { font-size:23px }
+  .day-stats:has(>:nth-child(3):last-child) button { display:grid; justify-items:center; padding:12px 6px; font-size:11px; text-align:center }
+  .day-panels .school-panel { padding:15px 18px }
+  .day-action { gap:12px }
+  .day-panels h2 { font-size:17px }
+  .section-note { font-size:13px }
+  .day-empty { padding:22px 8px }
+}
+@media(max-width:390px) {
+  .school-content { --gutter:13px }
+  .day-stats button { padding:13px 9px; gap:7px; font-size:11px }
+  .day-stats .day-symbol { width:28px; height:30px }
+  .day-stats { gap:8px }
+  .workspace-tools h1 { font-size:19px }
+  .workspace-tools .tools-account { display:none }
+}
+.school-responsibilities { margin:20px 0 0 }
+.school-responsibilities>div { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
+.school-responsibilities button { display:flex; align-items:center; gap:8px; font-size:13px; color:#164ac2 }
+.member-directory td[data-label="Role"] { text-transform:capitalize }
+.member-directory td:first-child { overflow-wrap:anywhere; min-width:160px }
+.member-directory td:last-child button:last-child { color:#a13e2b }
+@media(max-width:800px) {
+  .member-directory .school-table,.member-directory .school-table :is(table,tbody,tr,td) { display:block; width:100%; min-width:0; border:0 }
+  .member-directory .school-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .member-directory .school-table tr { padding:16px 0; border-top:1px solid var(--line) }
+  .member-directory .school-table td { padding:4px 0 }
+  .member-directory .school-table td[data-label] { display:flex; justify-content:space-between; gap:12px; text-align:right; overflow-wrap:anywhere }
+  .member-directory td[data-label]::before { content:attr(data-label); color:var(--soft); text-align:left; flex-shrink:0 }
+  .member-directory td:first-child strong { font-size:15px }
+  .member-directory td:last-child:empty { display:none }
+  .member-directory td:last-child button { margin:6px 6px 0 0 }
+}

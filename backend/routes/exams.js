@@ -10,6 +10,7 @@ const { fail, schoolRecord, classAccess, teacherClassIds, reportStudentId, schoo
 const { exact, text, integer, normalizeExamQuestions, editableExamQuestions, studentExamQuestions, normalizeExamDraft, evaluateExam } = require('../examGrading');
 const { finalizeSitting, finalizeExpired } = require('../examService');
 
+const { can } = require('../staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 const staff = requireRoles('admin', 'teacher');
@@ -25,8 +26,8 @@ const audit = (req, action, entity, record, before = null) => AuditLog.create({
 });
 const ownedPaper = async req => {
   const paper = await schoolRecord(ExamPaper, req.params.id, req.currentUser.schoolId);
-  if (req.currentUser.role === 'teacher' && String(paper.createdBy) !== String(req.user.id)) fail(404, 'Your examination paper was not found');
-  await classAccess(req.currentUser, paper.classId);
+  if (!can(req.currentUser, 'examinations') && String(paper.createdBy) !== String(req.user.id)) fail(404, 'Your examination paper was not found');
+  await classAccess(req.currentUser, paper.classId, 'examinations');
   return paper;
 };
 const iso = (value, label) => {
@@ -37,7 +38,7 @@ const iso = (value, label) => {
 const paperData = async (req, previous) => {
   exact(req.body, ['title', 'classId', 'sectionId', 'subjectId', 'startAt', 'endAt', 'durationMinutes', 'passingMarks', 'instructions', 'questions', ...(previous ? ['revision'] : [])]);
   const input = { instructions: '', sectionId: null, ...(previous?.toObject() || {}), ...req.body };
-  const grade = await classAccess(req.currentUser, input.classId);
+  const grade = await classAccess(req.currentUser, input.classId, 'examinations');
   const year = await schoolRecord(AcademicYear, grade.academicYearId, req.currentUser.schoolId);
   if (input.sectionId !== null) {
     const section = await schoolRecord(SchoolSection, input.sectionId, req.currentUser.schoolId);
@@ -91,7 +92,7 @@ const attemptResponse = async (req, res, paper, sitting) => res.json({
 
 router.get('/papers', requireRoles('admin', 'teacher', 'student'), async (req, res) => {
   const user = req.currentUser, filter = { schoolId: user.schoolId }, current = page(req);
-  if (user.role === 'teacher') {
+  if (user.role === 'teacher' && !can(user, 'examinations')) {
     filter.createdBy = user._id; filter.classId = { $in: await teacherClassIds(user) };
   } else if (user.role === 'student') {
     const [enrollments, history] = await Promise.all([
@@ -112,7 +113,7 @@ router.get('/papers', requireRoles('admin', 'teacher', 'student'), async (req, r
     ExamPaper.find(filter).select('-questions').populate('classId', 'name').populate('sectionId', 'name').populate('subjectId', 'name')
       .sort({ startAt: -1, _id: -1 }).skip((current - 1) * 25).limit(25).lean(),
     ExamPaper.countDocuments(filter),
-    user.role === 'student' ? 0 : LegacyPaper.countDocuments({ schoolId: user.schoolId, ...(user.role === 'teacher' ? { createdBy: user._id } : {}) })
+    user.role === 'student' ? 0 : LegacyPaper.countDocuments({ schoolId: user.schoolId, ...(user.role === 'teacher' && !can(user, 'examinations') ? { createdBy: user._id } : {}) })
   ]);
   if (user.role === 'student') {
     await finalizeExpired({ schoolId: user.schoolId, studentId: user._id, paperId: { $in: records.map(record => record._id) } }, 25);

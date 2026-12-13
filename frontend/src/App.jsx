@@ -1,18 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
-// Import all your components
+// Public pages
 import SchoolSphereLanding from './components/SchoolSphereLanding';
 import SignIn from './components/SignIn';
-import Profile from './components/Profile';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
 import EmailVerification from './components/EmailVerification';
 import Terms from './components/Terms';
 import Privacy from './components/Privacy';
-import SchoolPortal from './components/SchoolPortal';
-import PlatformPortal from './components/PlatformPortal';
-import ParentPortal from './components/ParentPortal';
 import CertificatePage from './components/CertificatePage';
 import FeeReceiptPage from './components/FeeReceiptPage';
 import SessionGate from './components/SessionGate';
@@ -21,6 +17,14 @@ import SchoolSignOut, { beginSignOut } from './components/SchoolSignOut';
 // Import styles
 import './styles/common.css';
 import './styles/LegalTheme.css';
+import './styles/SchoolPortal.css';
+import './styles/SchoolEnrollment.css';
+import './styles/WorkspaceTheme.css';
+
+const Profile = React.lazy(() => import('./components/Profile'));
+const SchoolPortal = React.lazy(() => import('./components/SchoolPortal'));
+const PlatformPortal = React.lazy(() => import('./components/PlatformPortal'));
+const ParentPortal = React.lazy(() => import('./components/ParentPortal'));
 
 // Enhanced Protected Route Component with token verification
 const ProtectedRoute = SessionGate;
@@ -287,6 +291,7 @@ export default function App() {
         )}
 
         {/* Main Routes */}
+        <React.Suspense fallback={<div className="school-loading" role="status">Opening workspace…</div>}>
         <Routes>
           <Route path="/certificates/verify" element={<CertificatePage verify />} />
           <Route path="/certificates/verify/:code" element={<CertificatePage verify />} />
@@ -671,6 +676,7 @@ export default function App() {
           {/* Catch all route - redirect to 404 */}
           <Route path="*" element={<Navigate to="/404" replace />} />
         </Routes>
+        </React.Suspense>
       </div>
     </Router>
   );

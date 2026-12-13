@@ -13,7 +13,6 @@ import SchoolAccount from './SchoolAccount';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import { schoolRequest } from '../schoolApi';
-import '../styles/SchoolPortal.css';
 
 const childViews = [
   ['progress', 'Assessment progress', 'progress'], ['attendance', 'Attendance', 'calendar'],

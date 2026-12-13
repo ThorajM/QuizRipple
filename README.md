@@ -2,11 +2,11 @@
 
 SchoolSphere is a school-oriented React/Express/MongoDB application. The working UI covers school registration, membership, school profiles, academic setup, enrollment, teacher assignments, weekly timetables, attendance, library circulation, transport allocation, certificate issuance/verification, fee invoices and offline receipt/refund tracking, text homework/materials, grading and feedback, announcements, teacher-hosted multiple-choice assessments, scheduled eight-format examinations, student results, verified parent-child progress, and a basic platform school directory.
 
-**This is not yet a complete school ERP or production-ready implementation of the master specification.** Online payment processing, secure file attachments, document extraction and several platform/communication workflows remain unfinished. The stack is still React CRA + Express + MongoDB, not the recommended Next.js/Prisma/PostgreSQL stack.
+**This is not yet a complete school ERP or production-ready implementation of the master specification.** Online payment processing, secure file attachments, document extraction and several platform/communication workflows remain unfinished. The frontend uses React and Vite. Express and MongoDB handle the API and saved school data.
 
 ## Local setup
 
-Requirements: Node.js 22 LTS, npm and a running MongoDB server. Configure an SMTP provider if you want the demo to send account emails.
+Requirements: Node.js 22.12+ (22 LTS), npm and a running MongoDB server. Configure an SMTP provider if you want the demo to send account emails.
 
 1. Copy `backend/.env.example` to `backend/.env` and set `MONGO_URI` and a strong random `JWT_SECRET`. Configure Gmail using `EMAIL_USER`/`EMAIL_PASS`, or SMTP as described below. Set `CLIENT_ORIGIN` to the frontend's origin.
 2. Leave `REACT_APP_API_URL` empty for local development. The frontend proxies API requests to `127.0.0.1:5000`. Set the variable to the API origin when the frontend and API are hosted separately.
@@ -45,7 +45,7 @@ The former standalone quiz, practice, leaderboard and result-page URLs redirect 
 
 ## Interface and sign-in
 
-The public landing page, sign-in and create/join flows share an ivory-and-forest-green design with a locally rendered campus illustration, responsive layouts and labeled forms. School, family and platform workspaces share a coordinated sidebar, typography, controls, tables, feedback and account-security screens. School navigation is grouped by purpose; mobile users open the compact **Menu** instead of scrolling past every section. Dashboard counts come from the API, and shortcuts open actual modules. Public illustrations are decorative, not sample school records. There is one public sign-in entry rather than repeated login/signup calls to action; existing sessions open the role-appropriate workspace.
+The public landing page, sign-in and create/join flows share a blue and white design with a locally rendered campus illustration, responsive layouts and labeled forms. School, family and platform workspaces share a coordinated sidebar, typography, controls, tables, feedback and account-security screens. School navigation is grouped by purpose; mobile users open the compact **Menu** instead of scrolling past every section. Dashboard counts come from the API, and shortcuts open actual modules. Public illustrations are decorative, not sample school records. There is one public sign-in entry rather than repeated login/signup calls to action; existing sessions open the role-appropriate workspace.
 
 Top-level school sections now use URLs such as `/school?view=attendance`. Refresh and browser Back/Forward retain the selected section. Parent child views retain the section and an opaque child ID in the URL; the server's verified child links are loaded before rendering child records. Switching children cannot show a late response from the previous child. Unavailable role sections and unlinked child URLs display explicit guidance instead of blank or unauthorized panels. Active **My Tests** assessment URLs restore the authorized saved attempt; the server remains the source of answers and timing.
 
@@ -84,7 +84,7 @@ New production school accounts require email verification; set `REQUIRE_EMAIL_VE
 Open **http://localhost:3000/school** and choose **Create a school**. The school administrator can:
 
 - Create the school and receive a unique school code.
-- Share separate teacher and student join codes.
+- Share separate teacher and student join codes from **People → Join codes**.
 - Add teachers and students directly.
 - Add parents, edit member names/classes/passwords, and deactivate/reactivate member accounts. Deactivation retains history and blocks existing school sessions.
 - Edit the school's name, address, curriculum and contact information.
@@ -104,7 +104,37 @@ Open **http://localhost:3000/school** and choose **Create a school**. The school
 - Review submissions and student progress.
 - Schedule class/section examinations with eight question formats, review written-answer grading and publish private results.
 
-Choose **Join a school** to request registration with a teacher or student join code. No session token is issued until the administrator activates the account and the member signs in. Administrators must verify the requested role and class before activation. Keep teacher join codes private. Only administrators receive join codes from the membership API. Teachers can manage their own assessments and their assigned classes' tests, submissions and attendance; administrators can review the whole school. Students receive their enrolled classes' assignments and their own progress. Announcement audiences are enforced by the API.
+Choose **Join a school** to request registration with a teacher or student join code. No session token is issued until the administrator activates the account and the member signs in. Administrators must verify the requested role and class before activation. Keep teacher join codes private. Only administrators receive join codes from the membership API. By default, teachers can manage their own assessments and their assigned classes' tests, submissions and attendance; administrators can review the whole school. Students receive their enrolled classes' assignments and their own progress. Announcement audiences are enforced by the API.
+
+### Staff roles and permissions
+
+Sign in as the school administrator. Select **Roles & access** or choose **Manage access** on a teacher in **People**. Select an active teacher, pick a preset, review each school-wide permission and select **Save access**. Teachers keep their usual login, assigned classes and teaching tools. No migration or reseeding is required.
+
+| Preset | Added school-wide permissions |
+| --- | --- |
+| Teacher | None |
+| Principal | All seven permissions below |
+| Academic Supervisor | Academic setup, timetable, attendance, assessment results |
+| Dean | Attendance, examinations, assessment results, school notices |
+| Exam Coordinator | Examinations, assessment results |
+| Librarian | Library |
+| Custom role | Choose one or more permissions |
+
+Each teacher has one preset with an individually editable set of permissions. The title is descriptive. The server checks the saved permissions on each request. Existing browser tabs need a refresh to update menus and previously loaded data.
+
+- **Academic setup** manages years, classes, sections, subjects and student enrollment.
+- **Timetable** manages weekly schedules across classes.
+- **Attendance** allows marking, corrections, reports and exports across classes.
+- **Examinations** includes all papers, private marking keys, grading and result publication. Grant this only to trusted exam staff.
+- **Assessment results** reads submissions and scores across the school. Assessment authorship and class assignment rules stay unchanged.
+- **School notices** adds all audiences, parent-only publication and archival of other authors’ notices.
+- **Library** manages the catalogue, loans, returns, circulation history and synchronization.
+
+The school administrator retains exclusive control of staff access, membership, private join codes, family verification, teacher-to-class assignments, the school profile and the school audit log. These presets do not grant management of fees, transport or certificates. No teacher can delegate access to another user.
+
+To revoke permissions, choose **Reset to Teacher** and confirm with **Remove extra access**. Deactivation blocks access but retains the assignment for later reactivation. Remove extra access separately if the duties have ended. **Access history** retains the last 25 changes per teacher, including the administrator, time, role transition and resulting permissions. Concurrent changes use a revision check. If a save conflicts, refresh and review the current assignment before trying again.
+
+Use **Find a page** or **Ctrl/⌘ + K** in the school workspace to search the pages available to your role. Staff can review assessment scores in **Results** and students use **Progress**.
 
 ### Academic setup and attendance
 
@@ -113,7 +143,7 @@ Choose **Join a school** to request registration with a teacher or student join 
 - Classes and sections have capacity checks. Referenced academic records cannot be deleted. Academic changes and attendance corrections record administrator-readable before/after audit information.
 - Registers use active enrollments and active student accounts. Every roster student needs an explicit status: present, absent, late, half-day or leave. Invalid batches are rejected before writes. Saving the same register corrects existing student/date entries rather than duplicating them.
 - Marking dates must fall within the class's academic year and cannot be in the future in the school's timezone. New schools default to UTC; change this in the school profile.
-- Reports have 50 rows per page and totals for the entire filtered period. Students see only themselves; parents must select a verified linked child; teachers must select an assigned class. CSV exports apply the same scope, quote fields and neutralize formula prefixes. Report ranges are limited to 366 days and exports to 10,000 rows.
+- Reports have 50 rows per page and totals for the entire filtered period. Students see only themselves; parents must select a verified linked child; teachers without school-wide attendance access must select an assigned class. CSV exports apply the same scope, quote fields and neutralize formula prefixes. Report ranges are limited to 366 days and exports to 10,000 rows.
 - Legacy academic/attendance endpoints under `/api/modules` return HTTP 410; use `/api/academics` and `/api/attendance`. Pre-existing assessments without a class ID retain legacy text-class matching for students; new class assessments require canonical enrollment. Teachers must have a current class assignment to manage class-targeted work.
 
 The following assessment behavior describes **Assessments / My Tests**, not the separate **Examinations** workflow below. Assessment starts and expiry timestamps are saved on the server. Reopening does not reset the timer. The server rejects unstarted, expired, wrong-class, wrong-school and repeated submissions. Student responses never include answer keys. Grades use question points rather than the number of submitted answers, and elapsed time is measured by the server.
@@ -209,11 +239,11 @@ The server validates all keys and references even after a successful import. The
 ### School notices and personal read history
 
 - Every school member, including approved parents without a linked child, can open **School notices**. This feed is school/role scoped, not a way to access child-specific records. Child records still require a separately verified link.
-- Administrators publish to teachers, students, parents or everyone. Teachers retain their existing ability to publish to teachers, students or everyone; parent-only broadcasts require an administrator. **Everyone includes parents** and the publication confirmation says so.
+- Administrators publish to teachers, students, parents or everyone. Teachers retain their existing ability to publish to teachers, students or everyone; parent-only broadcasts require an administrator or delegated notice manager. **Everyone includes parents** and the publication confirmation says so.
 - Notices are plain text, limited to 180 title characters and 3000 message characters. Publication requires an explicit confirmation. They are in-app records, not evidence that an email, SMS or push notification was delivered.
 - **Mark as read** persists only the current account's first read timestamp. Retries/concurrent confirmations do not duplicate or change it. Other accounts' unread state is unaffected; the UI's unread count is personal, not a recipient delivery/read report.
-- Inbox, received history and staff management views have 25 rows per page and totals/unread counts across the entire selected view. Administrators manage all school notices; teachers manage only their own. Role/tenant scope is checked again for direct read/archive requests.
-- Authors and school administrators can archive with a revision check. Archival removes a notice from inboxes and overview cards but retains the original text, archive actor/time and personal read state in history. Published text cannot be edited or deleted through these APIs; archive and post a correction.
+- Inbox, received history and staff management views have 25 rows per page and totals/unread counts across the entire selected view. Administrators and delegated notice managers manage all school notices. Other teachers manage their own. Role/tenant scope is checked again for direct read/archive requests.
+- Authors, delegated notice managers and school administrators can archive with a revision check. Archival removes a notice from inboxes and overview cards but retains the original text, archive actor/time and personal read state in history. Published text cannot be edited or deleted through these APIs; archive and post a correction.
 - Existing notices remain usable without rewriting old records. `/api/school/announcements` publishes validated notices; `/api/communications` supplies the scoped feed/history, personal read confirmations and archival.
 - This is not the full communications specification: class/section/individual addressing, private reply threads, scheduled/automated reminders, notification preferences, email/SMS/push delivery and delivery tracking are not implemented.
 
@@ -232,7 +262,7 @@ The server validates all keys and references even after a successful import. The
 - Administrators manage one schedule per class/section/weekday with 1-20 named periods. Use same-day `HH:mm` times in the school's timezone; overnight periods are unsupported.
 - Each period requires an active teacher assigned to the class and a subject offered in that class. Optional room codes are trimmed and uppercased. Periods in a section cannot overlap; adjacent periods are allowed.
 - Teacher and room overlaps are checked against other validated schedules on that weekday, including other classes/sections whose academic years overlap. Disjoint years can reuse the same teacher/room/time.
-- Teachers can read assigned classes; students see their active enrolled section; parents select a same-school verified linked child. Only administrators can save or delete schedules. There is no dummy schedule or student editing.
+- Teachers can read assigned classes; students see their active enrolled section; parents select a same-school verified linked child. Administrators and teachers with timetable permission can save or delete schedules. There is no dummy schedule or student editing.
 - Editing/deletion requires the displayed revision; stale or concurrent updates return HTTP 409. Scheduling changes are audited. Referenced subjects cannot be deleted/removed, and scheduled classes/sections/years cannot be moved in ways that invalidate the schedule.
 - Older generic timetable records remain stored but are not published as validated schedules. Administrators see a review warning and can enter validated periods using **Edit schedule**, or delete the older record. Legacy `/api/modules/timetable` returns HTTP 410; use `/api/timetable`.
 - Administrators must update schedules after staffing changes. This is a recurring weekly timetable, not a calendar with holidays, substitutions, breaks or cancellations. Cross-document conflict checks are not transactionally serialized; see production limitations below.
@@ -240,8 +270,8 @@ The server validates all keys and references even after a successful import. The
 ### Library catalogue and circulation
 
 - Administrators manage titles, author, ISBN, publisher, category and 1-1000 physical copies per title. Availability is derived from outstanding loans, not an editable counter. Quantity cannot fall below outstanding loans; a title with loans cannot be archived.
-- Issue to an active teacher or student in the same school by email, with a due date from today through the next 366 days. Each borrower may hold one outstanding copy of each title. Only administrators can issue/return; catalogue access is school-wide, independent of teaching assignments/enrollment.
-- Catalogue and history use 25 records per page. Teachers/students see their own history; parents see only a selected, verified linked child's history. Administrators can filter active, overdue and returned records. Borrower lists/recovery events are not exposed through the public catalogue.
+- Issue to an active teacher or student in the same school by email, with a due date from today through the next 366 days. Each borrower may hold one outstanding copy of each title. Administrators and teachers with library permission can issue and return books. Catalogue access is school-wide, independent of teaching assignments/enrollment.
+- Catalogue and history use 25 records per page. Teachers without library permission and students see their own history; parents see only a selected, verified linked child's history. Administrators and delegated librarians can filter active, overdue and returned records. Borrower lists/recovery events are not exposed through the public catalogue.
 - The due date is a school-calendar date, not a UTC end-of-day timestamp. Fines begin the following school day and use a daily rate saved at issue, in a selected supported currency. The API accepts integer minor units, 0-100000 per overdue day; the UI converts currency amounts using that currency's decimal precision. A return freezes the calculated fine. **Fine calculation does not record payment, collect money or issue a receipt.**
 - Stock reservations/releases and a bounded recovery event commit atomically in one title document, preventing last-copy oversubscription and duplicate returns. Borrowing history/audits are projected idempotently; if interrupted, the inventory change and pending event remain stored. History requests return HTTP 503 rather than silently showing incomplete results.
 - If a save reports pending synchronization or a process stops during circulation, an administrator should click **Recover pending circulation**, then refresh. Recovery processes up to 25 pending titles per call and reports if another run is required. There is no background recovery worker. The event queue is bounded to 100 events/title; outstanding loans are bounded by quantity.
@@ -296,6 +326,7 @@ The server validates all keys and references even after a successful import. The
 | `frontend` | `npm start` | Start the development UI |
 | `frontend` | `npm run build` | Create the production UI build |
 | `frontend` | `npm test` | Run frontend tests |
+| `frontend` | `npm run lint` | Check the React and JavaScript source |
 
 For focused library switching, stale transport-edit recovery, certificate-verification navigation, failed-answer-save recovery, exact money parsing, persistent transaction retries, examination recovery/import/result switching, personal notice read/history recovery and password recovery/session renewal: `CI=true npm --prefix frontend test -- --watchAll=false --runInBand --runTestsByPath src/components/LibraryWorkspace.test.jsx src/components/TransportWorkspace.test.jsx src/components/CertificatePage.test.jsx src/components/AssessmentAttempt.test.jsx src/components/FinanceTransactionForm.test.jsx src/components/ExamAttempt.test.jsx src/components/ExamsWorkspace.test.jsx src/components/NoticesWorkspace.test.jsx src/components/PasswordRecovery.test.jsx src/components/SchoolAccount.test.jsx`.
 
@@ -347,7 +378,7 @@ Notice browser checks covered administrator publication of a parent-only notice 
 
 Password recovery browser checks persisted an identity-checked temporary reset hash, restarted the real API, completed the reset form, rejected replay/the old password/the old session and signed in with the new password. School-administrator and unlinked-parent account forms changed passwords and renewed their own sessions while rejecting previous sessions; signing out revoked the renewed parent session. Both forms and the reset page fit 390px. This did not test real mailbox delivery. Exact fixture school/accounts/revoked sessions were removed and original browser authentication restored.
 
-The latest verification passed 69 backend tests, all 52 frontend tests across seventeen files and the strict `CI=true` production frontend build on Node 22. The profile hook warnings that previously failed cloud CI builds are fixed without disabling lint or CI checks. A profile regression also prevents loading-state changes from triggering repeated statistics requests. A production-process smoke test uses an isolated disposable test database to verify platform port binding, database readiness, CORS and graceful SIGTERM shutdown. Entry/session tests cover incomplete login responses, role routing, workspace/child restoration, unavailable sections, stale child/search responses, transient outages, revoked/stale-session boundaries and sign-out interruption/retry/timeout. These checks cover the documented workflows, not the entire master specification.
+Verification passed 70 backend tests, 64 frontend tests across 19 files and the Vite production build on Node 22. ESLint runs separately with `npm run lint`. Role tests cover school boundaries, granting and revoking permissions during an active session, conflict handling and access history. A profile regression also prevents loading-state changes from triggering repeated statistics requests. A production-process smoke test uses an isolated disposable test database to verify platform port binding, database readiness, CORS and graceful SIGTERM shutdown. Entry/session tests cover incomplete login responses, role routing, workspace/child restoration, unavailable sections, stale child/search responses, transient outages, revoked/stale-session boundaries and sign-out interruption/retry/timeout. These checks cover the documented workflows, not the entire master specification.
 
 ## SchoolSphere demo accounts
 
@@ -412,14 +443,14 @@ In the Vercel project's **Settings > Build and Deployment**, configure:
 | Vercel setting | Value |
 | --- | --- |
 | Root Directory | `frontend` |
-| Framework Preset | Create React App |
+| Framework Preset | Vite |
 | Node.js Version | 22.x |
 | Install Command | `npm ci` |
 | Build Command | `npm run build` |
 | Output Directory | `build` |
 | Environment variable | `REACT_APP_API_URL=https://YOUR-API.onrender.com` |
 
-Use your real API URL **without** `/api` or a trailing slash. The variable is a public API address, not a secret; never put MongoDB credentials or `JWT_SECRET` in a `REACT_APP_*` variable. Set it for the intended Production/Preview environments, then redeploy: CRA embeds it at build time, so changing a dashboard value does not update an already-built site.
+Use your real API URL **without** `/api` or a trailing slash. The variable is a public API address, not a secret; never put MongoDB credentials or `JWT_SECRET` in a `REACT_APP_*` variable. Set it for the intended Production/Preview environments, then redeploy: Vite embeds it at build time, so changing a dashboard value does not update an already-built site.
 
 [`frontend/vercel.json`](./frontend/vercel.json) supplies build settings and SPA rewrites, including direct refreshes on `/school`, `/parent`, verification links and receipt pages. Set Root Directory to `frontend` so Vercel finds that configuration; do not leave stale project overrides pointing to the repository root, `dist`, a Next.js build or an old command such as `CI=false npm run build`.
 
@@ -434,7 +465,7 @@ The backend's `CLIENT_ORIGIN` must match the browser's actual frontend origin. A
 | Failure | Check |
 | --- | --- |
 | `ENOENT ... package.json` or missing build output | Correct each provider's Root Directory and use the commands above. |
-| `Treating warnings as errors ... CI=true` | Deploy the commit with the hook fixes; `CI=true npm run build` now succeeds. Do not suppress the check. |
+| Build still calls `react-scripts` | Select the Vite framework preset and use `npm run build` with the output directory set to `build`. |
 | `Cannot find ... index.js` | Render must run `npm start` in `backend`, which starts `server.js`. |
 | Missing `JWT_SECRET` / `MONGO_URI` | Add real Render environment values, then redeploy. Example files are not loaded automatically in the cloud. |
 | `querySrv ENOTFOUND _mongodb._tcp...` | The configured Atlas hostname has no resolvable SRV record. In Atlas, confirm the cluster exists and is available, then use **Connect > Drivers** to copy its exact connection string. Replace Render's `MONGO_URI`, fill in the database user's credentials and database name, save and redeploy. Do not guess the cluster hostname. If only one network fails to resolve the exact Atlas hostname, investigate that network's DNS resolver. IP allowlisting and password changes do not repair a nonexistent DNS record. |

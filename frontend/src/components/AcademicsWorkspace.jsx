@@ -15,7 +15,7 @@ const emptyForm = resource => Object.fromEntries(configs[resource].fields.map(([
   [key, type === 'classes-multiple' ? [] : type === 'number' ? 40 : key === 'status' ? 'active' : '']));
 const labelRecord = record => record.name || record.title || record._id;
 
-export default function AcademicsWorkspace({ onClassesChange }) {
+export default function AcademicsWorkspace({ onClassesChange, delegated = false }) {
   const [data, setData] = useState(null);
   const [resource, setResource] = useState('years');
   const [form, setForm] = useState(emptyForm('years'));
@@ -27,12 +27,12 @@ export default function AcademicsWorkspace({ onClassesChange }) {
   const classLabel = record => `${record.name} (${data?.years.find(year => year._id === record.academicYearId)?.name || 'Year not assigned'})`;
 
   const load = useCallback(async () => {
-    const result = await schoolRequest('/api/academics');
+    const result = await schoolRequest(delegated ? '/api/academics?scope=academics' : '/api/academics');
     setData(result);
     onClassesChange?.(result.classes.map(grade => ({
       ...grade, yearName: result.years.find(year => year._id === grade.academicYearId)?.name
     })));
-  }, [onClassesChange]);
+  }, [onClassesChange, delegated]);
   useEffect(() => { load().catch(error => setError(error.message)); }, [load]);
 
   const options = type => {
@@ -107,9 +107,9 @@ export default function AcademicsWorkspace({ onClassesChange }) {
   const config = configs[resource];
   return <section>
     <div className="school-module-tabs" role="group" aria-label="Academic modules">
-      {Object.entries(configs).map(([key, value]) => <button key={key} disabled={busy} className={resource === key ? 'active' : ''} onClick={() => changeResource(key)}>{value.label}</button>)}
+      {Object.entries(configs).filter(([key]) => !delegated || key !== 'teacher-assignments').map(([key, value]) => <button key={key} disabled={busy} className={resource === key ? 'active' : ''} onClick={() => changeResource(key)}>{value.label}</button>)}
     </div>
-    <p>Create a year, classes and sections first. Then enroll students and assign teachers. Withdraw/promote enrollments or deactivate teaching assignments to retain history.</p>
+    <p>Create a year, classes and sections first. Then enroll students. Only school administrators can assign teachers to classes.</p>
     {error && <p className="school-message error" role="alert">{error}</p>}
     {message && <p className="school-message" role="status">{message}</p>}
     <form className="school-panel school-form" onSubmit={save}>
@@ -136,10 +136,10 @@ export default function AcademicsWorkspace({ onClassesChange }) {
           {resource === 'years' && <button disabled={busy || data.currentAcademicYearId === record._id} onClick={() => activate(record)}>{data.currentAcademicYearId === record._id ? 'Current year' : 'Set current'}</button>}
         </td></tr>)}</tbody>
     </WorkspaceTable>{!data[config.dataKey || resource].length && <p>No {config.label.toLowerCase()} have been added.</p>}</section>
-    <section className="school-panel"><h2>School audit history</h2><button disabled={busy} onClick={showAudit}>Load latest audit history</button>
+    {!delegated && <section className="school-panel"><h2>School audit history</h2><button disabled={busy} onClick={showAudit}>Load latest audit history</button>
       {logs && <><WorkspaceTable label="Audit history"><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Module</th><th>Changes</th></tr></thead><tbody>{logs.map(log => <tr key={log._id}>
         <td>{new Date(log.createdAt).toLocaleString()}</td><td>{log.actorId?.name || 'Former member'}</td><td>{log.action}</td><td>{log.entity}</td><td><details><summary>View saved change</summary><pre>{JSON.stringify({ before: log.before, after: log.after }, null, 2)}</pre></details></td>
       </tr>)}</tbody></WorkspaceTable>{!logs.length && <p>No audit records yet.</p>}</>}
-    </section>
+    </section>}
   </section>;
 }

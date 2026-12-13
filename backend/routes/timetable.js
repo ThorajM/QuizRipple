@@ -7,6 +7,7 @@ const { Timetable, AuditLog } = require('../models/Operations');
 const TeacherAssignment = require('../models/TeacherAssignment');
 const { fail, schoolRecord, classAccess, reportStudentId, schoolError } = require('../schoolAccess');
 
+const { can, requireAccess } = require('../staffAccess');
 const router = express.Router();
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const time = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -17,7 +18,7 @@ router.get('/', async (req, res) => {
   const schoolId = req.currentUser.schoolId;
   const filter = { schoolId };
   if (['admin', 'teacher'].includes(req.currentUser.role)) {
-    filter.classId = (await classAccess(req.currentUser, classId))._id;
+    filter.classId = (await classAccess(req.currentUser, classId, 'timetable'))._id;
   } else {
     const selected = await reportStudentId(req.currentUser, studentId);
     const enrollments = await StudentEnrollment.find({ schoolId, studentId: selected, status: 'active' }).lean();
@@ -34,7 +35,7 @@ router.get('/', async (req, res) => {
     .populate('entries.teacherId', 'name').populate('entries.subjectId', 'name').lean();
   const legacyFilter = { ...filter, schemaVersion: { $ne: 2 } };
   const legacyCount = await Timetable.countDocuments(legacyFilter);
-  if (req.currentUser.role === 'admin') {
+  if (can(req.currentUser, 'timetable')) {
     const legacy = await Timetable.find(legacyFilter).select('classId sectionId day __v')
       .populate('classId', 'name').populate('sectionId', 'name').lean();
     records.push(...legacy.map(record => ({ ...record, __v: record.__v ?? 0, entries: [], requiresReview: true })));
@@ -89,13 +90,13 @@ const audit = (req, action, record, before = null) => AuditLog.create({
   schoolId: req.currentUser.schoolId, actorId: req.user.id, action, entity: 'timetable', entityId: record._id,
   before, after: action === 'delete' ? null : record.toObject(), ipAddress: req.ip
 });
-router.post('/', requireRoles('admin'), async (req, res) => {
+router.post('/', requireAccess('timetable'), async (req, res) => {
   const data = await validate(req);
   const record = await Timetable.create({ ...data, schoolId: req.currentUser.schoolId });
   await audit(req, 'create', record);
   res.status(201).json({ success: true, record });
 });
-router.patch('/:id', requireRoles('admin'), async (req, res) => {
+router.patch('/:id', requireAccess('timetable'), async (req, res) => {
   const previous = await schoolRecord(Timetable, req.params.id, req.currentUser.schoolId);
   const data = await validate(req, previous);
   const record = await Timetable.findOneAndUpdate({ _id: previous._id, schoolId: req.currentUser.schoolId,
@@ -105,7 +106,7 @@ router.patch('/:id', requireRoles('admin'), async (req, res) => {
   await audit(req, 'update', record, previous.toObject());
   res.json({ success: true, record });
 });
-router.delete('/:id', requireRoles('admin'), async (req, res) => {
+router.delete('/:id', requireAccess('timetable'), async (req, res) => {
   const previous = await schoolRecord(Timetable, req.params.id, req.currentUser.schoolId);
   if (!req.body || Object.keys(req.body).some(key => key !== 'revision') || !Number.isSafeInteger(req.body.revision)) fail(400, 'Include only the displayed schedule revision');
   if (req.body.revision !== (previous.__v ?? 0)) fail(409, 'Schedule changed. Reload before deleting again');

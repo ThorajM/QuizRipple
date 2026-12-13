@@ -5,10 +5,10 @@
    ============================================================================= */
 :root {
   /* Primary Colors */
-  --profile-primary: #667eea;
-  --profile-primary-light: #818cf8;
-  --profile-primary-dark: #4f46e5;
-  --profile-secondary: #764ba2;
+  --profile-primary: #245bea;
+  --profile-primary-light: #6399fa;
+  --profile-primary-dark: #1849cc;
+  --profile-secondary: #153888;
   --profile-accent: #f093fb;
   
   /* Background Colors */
@@ -26,7 +26,7 @@
   /* Border & Divider Colors */
   --profile-border: #e2e8f0;
   --profile-border-light: #f1f5f9;
-  --profile-border-focus: #667eea;
+  --profile-border-focus: #245bea;
   
   /* Status Colors */
   --profile-success: #10b981;

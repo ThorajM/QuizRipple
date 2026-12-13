@@ -16,7 +16,7 @@ function Pages({ data, busy, onPage }) {
   </nav>;
 }
 
-export default function ExamsWorkspace({ role, students = [], initialStudentId = '' }) {
+export default function ExamsWorkspace({ schoolWide = false, role, students = [], initialStudentId = '' }) {
   const staff = role === 'admin' || role === 'teacher';
   const [view, setView] = useState(role === 'parent' ? 'results' : 'papers');
   const [screen, setScreen] = useState('register');
@@ -73,10 +73,10 @@ export default function ExamsWorkspace({ role, students = [], initialStudentId =
   useEffect(() => {
     if (!staff) return;
     let cancelled = false;
-    schoolRequest('/api/academics').then(result => { if (!cancelled) setSetup(result); })
+    schoolRequest(schoolWide ? '/api/academics?scope=examinations' : '/api/academics').then(result => { if (!cancelled) setSetup(result); })
       .catch(error => { if (!cancelled) setSetupError(error.message); });
     return () => { cancelled = true; };
-  }, [staff]);
+  }, [staff, schoolWide]);
   useEffect(() => {
     let cancelled = false;
     setResponse(null); setError(''); setMessage(''); setBusy(true);
@@ -251,7 +251,7 @@ export default function ExamsWorkspace({ role, students = [], initialStudentId =
       {showPaper && <>
         {!setup && <section className="exam-empty">
           {setupError ? <><p role="alert">{setupError}</p><button disabled={busy} onClick={() => perform(async () => {
-            setSetup(await schoolRequest('/api/academics')); setSetupError('');
+            setSetup(await schoolRequest(schoolWide ? '/api/academics?scope=examinations' : '/api/academics')); setSetupError('');
           })}>Retry academic setup</button></> : <p role="status">Loading academic setup…</p>}
         </section>}
         {setup && <>

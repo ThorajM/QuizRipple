@@ -5,11 +5,12 @@ const auth = require('../middleware/auth');
 const requireRoles = require('../middleware/roles');
 const { fail, schoolRecord, schoolError } = require('../schoolAccess');
 
+const { can } = require('../staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 const visible = user => ({
   schoolId: user.schoolId,
-  ...(user.role === 'admin' ? {} : { audience: { $in: ['all', `${user.role}s`] } })
+  ...(can(user, 'notices') ? {} : { audience: { $in: ['all', `${user.role}s`] } })
 });
 const exact = (body, fields) => {
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !fields.includes(key))) {
@@ -27,7 +28,7 @@ router.get('/', async (req, res) => {
   }
   if (view === 'manage' && !['admin', 'teacher'].includes(user.role)) fail(403, 'Only school staff can manage notices');
   const filter = view === 'manage' ? {
-    schoolId: user.schoolId, ...(user.role === 'teacher' ? { authorId: user._id } : {})
+    schoolId: user.schoolId, ...(!can(user, 'notices') ? { authorId: user._id } : {})
   } : { ...visible(user), ...(view === 'inbox' ? { archivedAt: null } : {}) };
   const [result] = await Announcement.aggregate([
     { $match: filter },
@@ -53,7 +54,7 @@ router.post('/:id/read', async (req, res) => {
   exact(req.body, []);
   const user = req.currentUser;
   const notice = await schoolRecord(Announcement, req.params.id, user.schoolId);
-  if (user.role !== 'admin' && !['all', `${user.role}s`].includes(notice.audience) &&
+  if (!can(user, 'notices') && !['all', `${user.role}s`].includes(notice.audience) &&
       String(notice.authorId) !== String(user._id)) fail(404, 'Notice not found for this account');
   const filter = { schoolId: user.schoolId, announcementId: notice._id, userId: user._id };
   try {
@@ -70,7 +71,7 @@ router.post('/:id/archive', requireRoles('admin', 'teacher'), async (req, res) =
   exact(req.body, ['revision']);
   const user = req.currentUser;
   const notice = await schoolRecord(Announcement, req.params.id, user.schoolId);
-  if (user.role !== 'admin' && String(notice.authorId) !== String(user._id)) fail(403, 'Only the author or school administrator can archive this notice');
+  if (!can(user, 'notices') && String(notice.authorId) !== String(user._id)) fail(403, 'Only the author or school administrator can archive this notice');
   if (!Number.isSafeInteger(req.body.revision) || req.body.revision < 0) fail(400, 'Provide the saved notice revision');
   if (req.body.revision !== (notice.__v ?? 0) || notice.archivedAt) {
     fail(409, 'Notice changed or is already archived; refresh its history');

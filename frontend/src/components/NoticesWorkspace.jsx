@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { schoolRequest } from '../schoolApi';
 
-export default function NoticesWorkspace({ role }) {
-  const staff = role === 'admin' || role === 'teacher';
-  const [view, setView] = useState('inbox');
+export default function NoticesWorkspace({ schoolWide = false, openManager = false, onChange, role }) {
+  const staff = (role === 'admin' || schoolWide) || role === 'teacher';
+  const [view, setView] = useState(staff && openManager ? 'manage' : 'inbox');
   const [response, setResponse] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,6 +35,7 @@ export default function NoticesWorkspace({ role }) {
     if (!window.confirm(`Publish "${form.title}" to ${form.audience === 'all' ? 'everyone in the school, including parents' : form.audience}?`)) return;
     perform(async () => {
       await schoolRequest('/api/school/announcements', { method: 'POST', body: form });
+      onChange?.();
       setForm({ title: '', message: '', audience: 'all' });
       await load(1);
     }, 'School notice published. It is an in-app notice, not an email or SMS.');
@@ -56,7 +57,7 @@ export default function NoticesWorkspace({ role }) {
         <label>Notice message<textarea required rows={5} maxLength={3000} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })} /></label>
         <label>Notice audience<select value={form.audience} onChange={event => setForm({ ...form, audience: event.target.value })}>
           <option value="all">Everyone, including parents</option><option value="teachers">Teachers</option><option value="students">Students</option>
-          {role === 'admin' && <option value="parents">Parents</option>}
+          {(role === 'admin' || schoolWide) && <option value="parents">Parents</option>}
         </select></label>
         <button className="school-primary">Publish notice</button>
       </fieldset>
@@ -79,6 +80,7 @@ export default function NoticesWorkspace({ role }) {
           if (!window.confirm(`Archive "${record.title}"? It will leave inboxes but remain in notice history.`)) return;
           perform(async () => {
             await schoolRequest(`/api/communications/${record._id}/archive`, { method: 'POST', body: { revision: record.revision } });
+            onChange?.();
             await load(data.page);
           }, 'Notice archived; history and read confirmations retained.');
         }}>Archive notice</button>}

@@ -5,6 +5,7 @@ const { AcademicYear, SchoolSection, StudentEnrollment } = require('../models/Ac
 const { Attendance, AuditLog } = require('../models/Operations');
 const { fail, schoolRecord, classAccess, reportStudentId, schoolError, schoolToday: today } = require('../schoolAccess');
 
+const { can } = require('../staffAccess');
 const router = express.Router();
 const statuses = ['present', 'absent', 'late', 'half-day', 'leave'];
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -13,7 +14,7 @@ router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 
 const register = async req => {
   const { classId, sectionId, date } = req.method === 'GET' ? req.query : req.body;
-  const grade = await classAccess(req.currentUser, classId);
+  const grade = await classAccess(req.currentUser, classId, 'attendance');
   const section = await schoolRecord(SchoolSection, sectionId, req.currentUser.schoolId);
   if (String(section.classId) !== String(grade._id)) fail(400, 'Section does not belong to this class');
   if (!isoDate(date) || date > today(req.currentSchool)) fail(400, 'Choose a valid attendance date, not a future date');
@@ -83,8 +84,8 @@ const reportFilter = async req => {
   const selectedStudentId = await reportStudentId(req.currentUser, studentId);
   if (selectedStudentId) filter.studentId = selectedStudentId;
   if (['admin', 'teacher'].includes(req.currentUser.role)) {
-    if (req.currentUser.role === 'teacher' || classId) {
-      const grade = await classAccess(req.currentUser, classId);
+    if (!can(req.currentUser, 'attendance') || classId) {
+      const grade = await classAccess(req.currentUser, classId, 'attendance');
       filter.classId = grade._id;
     }
   }

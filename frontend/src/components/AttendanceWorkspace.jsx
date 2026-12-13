@@ -5,8 +5,8 @@ import { API, localDate, schoolRequest } from '../schoolApi';
 const statuses = ['present', 'absent', 'late', 'half-day', 'leave'];
 const initialFrom = () => localDate(new Date(Date.now() - 29 * 86400000));
 
-export default function AttendanceWorkspace({ role, students = [], initialStudentId = '' }) {
-  const staff = role === 'admin' || role === 'teacher';
+export default function AttendanceWorkspace({ schoolWide = false, role, students = [], initialStudentId = '' }) {
+  const staff = (role === 'admin' || schoolWide) || role === 'teacher';
   const [setup, setSetup] = useState(null);
   const [mode, setMode] = useState(staff ? 'register' : 'report');
   const [classId, setClassId] = useState('');
@@ -23,9 +23,9 @@ export default function AttendanceWorkspace({ role, students = [], initialStuden
   const [message, setMessage] = useState('');
 
   const loadSetup = useCallback(async () => {
-    const data = await schoolRequest('/api/academics');
+    const data = await schoolRequest(schoolWide ? '/api/academics?scope=attendance' : '/api/academics');
     setSetup(data); setDate(data.schoolToday); setTo(data.schoolToday);
-  }, []);
+  }, [schoolWide]);
   useEffect(() => {
     if (staff) loadSetup().catch(error => setError(error.message));
   }, [staff, loadSetup]);
@@ -79,11 +79,11 @@ export default function AttendanceWorkspace({ role, students = [], initialStuden
     {message && <p className="school-message" role="status">{message}</p>}
     {staff && !setup && !error && <p>Loading your assigned classes...</p>}
     {staff && !setup && error && <button onClick={() => { setError(''); loadSetup().catch(error => setError(error.message)); }}>Retry assigned classes</button>}
-    {staff && setup && !setup.classes.length && <p>{role === 'admin' ? 'Add academic years, classes, sections and enroll students in Academic setup first.' : 'Your administrator must assign you to a class before you can mark or report attendance.'}</p>}
+    {staff && setup && !setup.classes.length && <p>{(role === 'admin' || schoolWide) ? 'Add academic years, classes, sections and enroll students in Academic setup first.' : 'Your administrator must assign you to a class before you can mark or report attendance.'}</p>}
     <form className="school-panel school-form" onSubmit={mode === 'register' ? loadRoster : event => { event.preventDefault(); loadReport(); }}>
       <fieldset disabled={busy} className="school-request-fields">
       {staff && <div className="school-form-row">
-        <label>Class<select required={mode === 'register' || role === 'teacher'} value={classId} onChange={event => changeClass(event.target.value)}><option value="">{mode === 'report' && role === 'admin' ? 'All classes' : 'Select class'}</option>{setup?.classes.map(grade => <option key={grade._id} value={grade._id}>{grade.name} ({setup.years.find(year => year._id === grade.academicYearId)?.name || 'Year not assigned'})</option>)}</select></label>
+        <label>Class<select required={mode === 'register' || (role === 'teacher' && !schoolWide)} value={classId} onChange={event => changeClass(event.target.value)}><option value="">{mode === 'report' && (role === 'admin' || schoolWide) ? 'All classes' : 'Select class'}</option>{setup?.classes.map(grade => <option key={grade._id} value={grade._id}>{grade.name} ({setup.years.find(year => year._id === grade.academicYearId)?.name || 'Year not assigned'})</option>)}</select></label>
         <label>Section<select required={mode === 'register'} value={sectionId} onChange={event => { setSectionId(event.target.value); setRoster(null); setReport(null); }}><option value="">{mode === 'report' ? 'All sections' : 'Select section'}</option>{sections.map(section => <option key={section._id} value={section._id}>{section.name}</option>)}</select></label>
       </div>}
       {role === 'parent' && <label>Child<select required value={studentId} onChange={event => { setStudentId(event.target.value); setReport(null); }}><option value="">Select verified child</option>{students.map(child => <option key={child._id} value={child._id}>{child.name}</option>)}</select></label>}

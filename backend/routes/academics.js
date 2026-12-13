@@ -13,6 +13,7 @@ const { ExamPaper } = require('../models/Exams');
 const Assignment = require('../models/Assignment');
 const { fail, schoolRecord, teacherClassIds, schoolError, schoolToday } = require('../schoolAccess');
 
+const { can, requireAccess } = require('../staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher'));
 
@@ -37,17 +38,25 @@ const dependencies = {
 
 router.get('/', async (req, res) => {
   const schoolId = req.currentUser.schoolId;
+  // A delegated view must never broaden the default teaching/assignment picker.
+  const scopeKey = req.query.scope;
+  if (scopeKey !== undefined && (!['academics', 'attendance', 'timetable', 'examinations'].includes(scopeKey) ||
+      !can(req.currentUser, scopeKey))) fail(403, 'School-wide access is not available for this module');
   const admin = req.currentUser.role === 'admin';
-  const classIds = admin ? null : await teacherClassIds(req.currentUser);
+  const enrollmentAccess = admin || scopeKey === 'academics';
+  const scheduleAccess = admin || scopeKey === 'timetable';
+  const classIds = admin || scopeKey ? null : await teacherClassIds(req.currentUser);
   const scope = classIds ? { _id: { $in: classIds } } : {};
   const [years, classes, sections, subjects, enrollments, teacherAssignments, people] = await Promise.all([
     AcademicYear.find({ schoolId }).sort({ startDate: -1 }).lean(),
     SchoolClass.find({ schoolId, ...scope }).sort({ name: 1 }).lean(),
     SchoolSection.find({ schoolId, ...(classIds ? { classId: { $in: classIds } } : {}) }).sort({ name: 1 }).lean(),
     SchoolSubject.find({ schoolId, ...(classIds ? { classIds: { $in: classIds } } : {}) }).sort({ name: 1 }).lean(),
-    admin ? StudentEnrollment.find({ schoolId }).sort({ createdAt: -1 }).lean() : [],
-    TeacherAssignment.find({ schoolId, ...(!admin ? { teacherId: req.user.id } : {}) }).lean(),
-    admin ? User.find({ schoolId, role: { $in: ['teacher', 'student'] } }).select('name email role isActive').sort({ name: 1 }).lean() : []
+    enrollmentAccess ? StudentEnrollment.find({ schoolId }).sort({ createdAt: -1 }).lean() : [],
+    TeacherAssignment.find({ schoolId, ...(!scheduleAccess ? { teacherId: req.user.id } : {}) }).lean(),
+    enrollmentAccess || scheduleAccess ? User.find({ schoolId,
+      role: admin ? { $in: ['teacher', 'student'] } : enrollmentAccess ? 'student' : 'teacher'
+    }).select(enrollmentAccess ? 'name email role isActive' : 'name role isActive').sort({ name: 1 }).lean() : []
   ]);
   res.json({ success: true, years, classes, sections, subjects, enrollments, teacherAssignments, people,
     currentAcademicYearId: req.currentSchool.currentAcademicYearId || null,
@@ -65,7 +74,7 @@ const audit = (req, action, entity, record, before = null) => AuditLog.create({
   entityId: record._id, before, after: action === 'delete' ? null : record.toObject(), ipAddress: req.ip
 });
 
-router.post('/years/:id/activate', requireRoles('admin'), async (req, res) => {
+router.post('/years/:id/activate', requireAccess('academics'), async (req, res) => {
   const year = await schoolRecord(AcademicYear, req.params.id, req.currentUser.schoolId);
   await School.updateOne({ _id: req.currentUser.schoolId }, { $set: { currentAcademicYearId: year._id } });
   await audit(req, 'activate', 'years', year);
@@ -167,13 +176,14 @@ const validate = async (key, input, existing, schoolId) => {
 };
 
 for (const [key, { Model }] of Object.entries(resources)) {
-  router.post(`/${key}`, requireRoles('admin'), async (req, res) => {
+  const manage = key === 'teacher-assignments' ? requireRoles('admin') : requireAccess('academics');
+  router.post(`/${key}`, manage, async (req, res) => {
     const data = await validate(key, req.body, null, req.currentUser.schoolId);
     const record = await Model.create({ ...data, schoolId: req.currentUser.schoolId });
     await audit(req, 'create', key, record);
     res.status(201).json({ success: true, record });
   });
-  router.patch(`/${key}/:id`, requireRoles('admin'), async (req, res) => {
+  router.patch(`/${key}/:id`, manage, async (req, res) => {
     const record = await schoolRecord(Model, req.params.id, req.currentUser.schoolId);
     const before = record.toObject();
     const data = await validate(key, req.body, record, req.currentUser.schoolId);
@@ -182,7 +192,7 @@ for (const [key, { Model }] of Object.entries(resources)) {
     await audit(req, 'update', key, record, before);
     res.json({ success: true, record });
   });
-  router.delete(`/${key}/:id`, requireRoles('admin'), async (req, res) => {
+  router.delete(`/${key}/:id`, manage, async (req, res) => {
     const record = await schoolRecord(Model, req.params.id, req.currentUser.schoolId);
     if (key === 'enrollments' || key === 'teacher-assignments') {
       fail(409, 'Retain history: withdraw the enrollment or deactivate the teaching assignment instead');

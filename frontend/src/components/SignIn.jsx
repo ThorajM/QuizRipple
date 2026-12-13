@@ -34,16 +34,16 @@ export default function SignIn({ onSuccess }) {
   };
   return <main className="ss-auth">
     <section className="ss-auth-story">
-      <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere.</Link>
-      <div className="ss-auth-story-copy"><p className="ss-kicker">YOUR SCHOOL. YOUR PEOPLE. YOUR PLACE.</p><h1>Good to have<br />you <em>back.</em></h1><p>A new day of learning, little discoveries<br />and big possibilities starts here.</p></div>
+      <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere</Link>
+      <div className="ss-auth-story-copy"><p className="ss-kicker">SCHOOLSPHERE</p><h1>Your school,<br /><em>connected.</em></h1><p>One place for classes, exams and school updates.</p></div>
       <SchoolIllustration />
-      <p className="ss-auth-story-bottom">A little more connected. A world of possibility.</p>
+
     </section>
     <section className="ss-auth-main">
       <Link to="/" className="ss-auth-back"><span aria-hidden="true">←</span> Back to home</Link>
       <div className="ss-auth-form-wrap">
         <span className="ss-auth-tag">YOUR SCHOOL WORKSPACE</span>
-        <h2>Welcome back.</h2><p className="ss-auth-description">One account. Everything you need for your school day.</p>
+        <h2>Welcome back</h2><p className="ss-auth-description">Sign in with your school email and password.</p>
         {error && <div className="ss-auth-error" role="alert">{error}</div>}
         <form onSubmit={submit} className="ss-auth-form">
           <label htmlFor="school-email">Email address</label>

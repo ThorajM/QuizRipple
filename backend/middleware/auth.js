@@ -32,7 +32,7 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Token user is invalid' });
     }
     const user = req.currentUser || await User.findById(req.user.id)
-      .select('name email role schoolId className isEmailVerified emailVerifiedAt emailVerificationRequired isActive authVersion').lean();
+      .select('name email role staffAccess schoolId className isEmailVerified emailVerifiedAt emailVerificationRequired isActive authVersion').lean();
     if (!user || (req.user.authVersion ?? 0) !== (user.authVersion ?? 0)) {
       return res.status(401).json({ success: false, message: 'Session expired. Sign in again.' });
     }

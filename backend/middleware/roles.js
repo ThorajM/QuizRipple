@@ -4,7 +4,7 @@ const School = require('../models/School');
 const requireRoles = (...roles) => async (req, res, next) => {
   try {
     const user = req.currentUser || await User.findById(req.user.id)
-      .select('name email role schoolId className isEmailVerified isActive').lean();
+      .select('name email role staffAccess schoolId className isEmailVerified isActive').lean();
     if (!user) return res.status(401).json({ success: false, message: 'User not found' });
     if (user.isActive === false) return res.status(403).json({ success: false, message: 'Account is deactivated. Contact your school administrator.' });
     if (!roles.includes(user.role)) {

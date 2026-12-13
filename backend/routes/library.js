@@ -7,6 +7,7 @@ const { LibraryBook, BookIssue } = require('../models/SchoolModules');
 const { AuditLog } = require('../models/Operations');
 const { fail, schoolRecord, reportStudentId, schoolToday, schoolError } = require('../schoolAccess');
 
+const { can, requireAccess } = require('../staffAccess');
 const router = express.Router();
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 const fields = ['title', 'author', 'isbn', 'publisher', 'category', 'quantity', 'status'];
@@ -87,7 +88,7 @@ const metadataAudit = (req, action, book, before = null) => AuditLog.create({
 
 router.get('/books', async (req, res) => {
   const page = pageNumber(req);
-  const filter = { schoolId: req.currentUser.schoolId, ...(req.currentUser.role === 'admin' ? {} : { schemaVersion: 2, status: 'active' }) };
+  const filter = { schoolId: req.currentUser.schoolId, ...(can(req.currentUser, 'library') ? {} : { schemaVersion: 2, status: 'active' }) };
   const [records, total] = await Promise.all([
     LibraryBook.find(filter).sort({ title: 1, _id: 1 }).skip((page - 1) * 25).limit(25).lean(),
     LibraryBook.countDocuments(filter)
@@ -95,13 +96,13 @@ router.get('/books', async (req, res) => {
   res.json({ success: true, records: records.map(publicBook), total, page, totalPages: Math.max(1, Math.ceil(total / 25)),
     schoolToday: schoolToday(req.currentSchool) });
 });
-router.post('/books', requireRoles('admin'), async (req, res) => {
+router.post('/books', requireAccess('library'), async (req, res) => {
   const data = await validateBook(req);
   const record = await LibraryBook.create({ ...data, schoolId: req.currentUser.schoolId });
   await metadataAudit(req, 'create', record);
   res.status(201).json({ success: true, record: publicBook(record.toObject()) });
 });
-router.patch('/books/:id', requireRoles('admin'), async (req, res) => {
+router.patch('/books/:id', requireAccess('library'), async (req, res) => {
   const schoolId = req.currentUser.schoolId;
   const previous = await schoolRecord(LibraryBook, req.params.id, schoolId);
   const data = await validateBook(req, previous);
@@ -117,7 +118,7 @@ router.patch('/books/:id', requireRoles('admin'), async (req, res) => {
   await metadataAudit(req, 'update', record, publicBook(raw));
   res.json({ success: true, record: publicBook(record.toObject()) });
 });
-router.delete('/books/:id', requireRoles('admin'), async (req, res) => {
+router.delete('/books/:id', requireAccess('library'), async (req, res) => {
   exactFields(req.body, ['revision']);
   const schoolId = req.currentUser.schoolId;
   const previous = await schoolRecord(LibraryBook, req.params.id, schoolId);
@@ -132,7 +133,7 @@ router.delete('/books/:id', requireRoles('admin'), async (req, res) => {
   await metadataAudit(req, 'delete', record, publicBook(record.toObject()));
   res.json({ success: true });
 });
-router.post('/books/:id/issue', requireRoles('admin'), async (req, res) => {
+router.post('/books/:id/issue', requireAccess('library'), async (req, res) => {
   exactFields(req.body, ['borrowerEmail', 'dueDate', 'fineRateMinor', 'currency']);
   const { borrowerEmail, dueDate, fineRateMinor, currency } = req.body;
   const today = schoolToday(req.currentSchool);
@@ -157,7 +158,7 @@ router.post('/books/:id/issue', requireRoles('admin'), async (req, res) => {
   await syncBook(record._id, schoolId);
   res.status(201).json({ success: true, loanId: loan._id });
 });
-router.post('/books/:id/loans/:loanId/return', requireRoles('admin'), async (req, res) => {
+router.post('/books/:id/loans/:loanId/return', requireAccess('library'), async (req, res) => {
   exactFields(req.body, []);
   const schoolId = req.currentUser.schoolId;
   const book = await schoolRecord(LibraryBook, req.params.id, schoolId);
@@ -182,7 +183,7 @@ router.get('/loans', async (req, res) => {
   const schoolId = user.schoolId;
   let userId;
   if (user.role === 'parent') userId = await reportStudentId(user, req.query.studentId);
-  else if (user.role !== 'admin') {
+  else if (!can(user, 'library')) {
     if (req.query.userId && req.query.userId !== String(user._id)) fail(403, 'You may only view your own borrowing history');
     userId = user._id;
   } else if (req.query.userId) {
@@ -208,7 +209,7 @@ router.get('/loans', async (req, res) => {
     total, page, totalPages: Math.max(1, Math.ceil(total / 25)), schoolToday: today,
     legacyCount: await BookIssue.countDocuments({ schoolId, schemaVersion: { $ne: 2 }, ...(userId ? { userId } : {}) }) });
 });
-router.post('/sync', requireRoles('admin'), async (req, res) => {
+router.post('/sync', requireAccess('library'), async (req, res) => {
   exactFields(req.body, []);
   const filter = { schoolId: req.currentUser.schoolId, 'pendingEvents.0': { $exists: true } };
   const books = await LibraryBook.find(filter).select('_id').limit(25).lean();

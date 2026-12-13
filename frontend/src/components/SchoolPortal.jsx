@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import StaffRoles from './StaffRoles';
+import WorkspaceTools from './WorkspaceTools';
+import SchoolDashboard from './SchoolDashboard';
 import WorkspaceTable from './WorkspaceTable';
 import { useNavigate } from 'react-router-dom';
 import AcademicsWorkspace from './AcademicsWorkspace';
@@ -19,8 +22,6 @@ import { SchoolMark } from './SchoolSphereLanding';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
 import { API } from '../schoolApi';
-import '../styles/SchoolPortal.css';
-import '../styles/SchoolEnrollment.css';
 
 const newAssessment = () => ({ title: '', subject: '', description: '', timeLimit: 1800, passingScore: 70, questions: [] });
 
@@ -32,30 +33,37 @@ const dateTimeInput = () => {
   const date = new Date(Date.now() + 86400000);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
-const navigationFor = role => [
-  { section: 'YOUR SCHOOL', items: [
-    ['overview', 'Overview', 'overview'],
-    ...(role === 'admin' ? [['people', 'People', 'people'], ['academics', 'Academic setup', 'academics']] : []),
-    ['attendance', 'Attendance', 'calendar'], ['timetable', 'Timetable', 'calendar'],
-    ['announcements', 'School notices', 'notices']
-  ] },
-  { section: 'TEACHING & LEARNING', items: [
-    ['learning', 'Homework and materials', 'academics'],
-    ...(['admin', 'teacher'].includes(role) ? [['quizzes', 'Assessments', 'learning']] : []),
-    ['assignments', role === 'student' ? 'My Tests' : 'Assignments', 'learning'],
-    ['examinations', 'Examinations', 'learning'],
-    ...(['admin', 'teacher'].includes(role) ? [['submissions', 'Results', 'progress']] : []),
-    ['progress', 'Progress', 'progress']
-  ] },
-  { section: 'SCHOOL SERVICES', items: [
-    ['library', 'Library', 'academics'],
-    ...(['admin', 'student'].includes(role) ? [['transport', 'Transport', 'transport'], ['certificates', 'Certificates', 'learning'], ['fees', 'School fees', 'fees']] : []),
-    ...(role === 'admin' ? [['settings', 'School profile', 'settings']] : []),
-    ['account', 'Account security', 'account']
-  ] }
-];
+const delegated = (user, permission) => user?.role === 'teacher' && user.staffAccess?.permissions?.includes(permission);
+const navigationFor = user => {
+  const admin = user?.role === 'admin';
+  const student = user?.role === 'student';
+  return [
+    { section: 'WORKSPACE', items: [
+      ['overview', 'Overview', 'overview'],
+      ...(admin ? [['people', 'People', 'people'], ['roles', 'Roles & access', 'roles']] : []),
+      ['announcements', 'School notices', 'notices']
+    ] },
+    { section: 'ACADEMICS', items: [
+      ...(admin || delegated(user, 'academics') ? [['academics', 'Academic setup', 'academics']] : []),
+      ['attendance', 'Attendance', 'attendance'], ['timetable', 'Timetable', 'calendar'],
+      ['learning', 'Homework and materials', 'academics'],
+      ...(!student ? [['quizzes', 'Assessments', 'learning']] : []),
+      ['assignments', student ? 'My Tests' : 'Assignments', 'assignments'],
+      ['examinations', 'Examinations', 'exams'],
+      student ? ['progress', 'Progress', 'progress'] : ['submissions', 'Results', 'progress']
+    ] },
+    { section: 'SERVICES', items: [
+      ['library', 'Library', 'library'],
+      ...(admin || student ? [['transport', 'Transport', 'transport'], ['certificates', 'Certificates', 'certificates'], ['fees', 'School fees', 'fees']] : [])
+    ] },
+    { section: 'SETTINGS', items: [
+      ...(admin ? [['settings', 'School profile', 'settings']] : []),
+      ['account', 'Account security', 'account']
+    ] }
+  ];
+};
 const viewDescriptions = {
-  overview: 'Your people, everyday essentials and next steps, all in one place.',
+  roles: 'Only school administrators can assign roles, manage accounts and assign teachers to classes.',
   people: 'Manage school membership and verified family access.',
   academics: 'Build the foundation for a well-organized school year.',
   attendance: 'Every student, every school day. Saved to your school account.',
@@ -83,15 +91,36 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
   const [message, setMessage] = useState('');
   const [school, setSchool] = useState(null);
   const [user, setUser] = useState(null);
-  const navigation = navigationFor(user?.role);
-  const { view: tab, setView: setTab, params, invalidView } = useWorkspaceLocation(navigation.flatMap(group => group.items.map(([id]) => id)));
+  const navigation = navigationFor(user);
+  const [roleCatalog, setRoleCatalog] = useState(null);
+  const [personQuery, setPersonQuery] = useState('');
+  const { view, setView, params, invalidView } = useWorkspaceLocation([
+    ...navigation.flatMap(group => group.items.map(([id]) => id)), 'progress'
+  ]);
+  // Older staff bookmarks for Progress now open the combined Results page.
+  const tab = view === 'progress' && user?.role !== 'student' ? 'submissions' : view;
+  const setTab = (next, changes = {}) => {
+    setMessage('');
+    setPersonQuery('');
+    setView(next, { category: null, panel: null, teacher: null, ...changes });
+  };
+  useEffect(() => {
+    if (document.documentElement.scrollTop) window.scrollTo({ top:0, behavior:'instant' });
+  }, [tab]);
   const [overview, setOverview] = useState(null);
+  const refreshNotices = async () => {
+    const token = localStorage.getItem('authToken');
+    try {
+      const data = await request('/api/school/overview', { headers: headers() });
+      if (localStorage.getItem('authToken') === token) setOverview(data);
+    } catch { setMessage('The notice board could not refresh. Reload to see the latest notices.'); }
+  };
   const [people, setPeople] = useState([]);
   const [schoolClasses, setSchoolClasses] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [submissions, setSubmissions] = useState([]);
-  const [progress, setProgress] = useState([]);
+  const progress = submissions;
   const activeAssignment = user?.role === 'student' && tab === 'assignments'
     ? assignments.find(assignment => assignment._id === params.get('attempt') && !assignment.submitted) : null;
   const [editingPerson, setEditingPerson] = useState(null);
@@ -139,29 +168,26 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
         ['name', 'address', 'board', 'schoolEmail', 'phone', 'principalName', 'website', 'timeZone'].map(key => [key, me.school[key] || (key === 'timeZone' ? 'UTC' : '')])
       ));
       if (me.school) {
-        const ov = await request('/api/school/overview', { headers: headers() });
+        const staff = ['teacher', 'admin'].includes(me.user.role);
+        const get = path => request('/api/' + path, { headers: headers() });
+        const [ov, academics, qs, ass, ps, results] = await Promise.all([
+          get('school/overview'), staff && get('academics'), staff && get('school/quizzes'),
+          get('school/assignments'), me.user.role === 'admin' && get('school/people'),
+          get(staff ? 'school/submissions' : 'school/progress')
+        ]);
+        if (localStorage.getItem('authToken') !== sessionToken) return;
         setOverview(ov);
-        if (['admin', 'teacher'].includes(me.user.role)) {
-          const academics = await request('/api/academics', { headers: headers() });
+        if (staff) {
           setSchoolClasses(academics.classes.map(grade => ({
             ...grade, yearName: academics.years.find(year => year._id === grade.academicYearId)?.name
           })));
           if (me.user.role === 'teacher') setAssignmentForm(previous => ({ ...previous, targetType: 'class' }));
-          const qs = await request('/api/school/quizzes', { headers: headers() });
           setQuizzes(qs.quizzes);
         }
-        const ass = await request('/api/school/assignments', { headers: headers() });
         setAssignments(ass.assignments);
-        if (me.user.role === 'admin') {
-          const ps = await request('/api/school/people', { headers: headers() });
-          setPeople(ps.users);
-        }
-        if (me.user.role !== 'student') {
-          const ss = await request('/api/school/submissions', { headers: headers() });
-          setSubmissions(ss.submissions);
-        }
-        const pr = await request('/api/school/progress', { headers: headers() });
-        setProgress(pr.submissions);
+        setPeople(ps?.users || []);
+        setRoleCatalog(ps?.roleCatalog);
+        setSubmissions(results.submissions);
       }
     } catch (error) {
       if (error.status === 401 && localStorage.getItem('authToken') === sessionToken) {
@@ -234,6 +260,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
       setPersonForm({ name: '', email: '', password: '', role: 'student', className: '' });
       setEditingPerson(null);
       await loadSchool();
+      setTab('people');
       onSuccess?.(editingPerson ? 'Account updated' : saved.user.emailVerificationRequired
         ? 'Account created. The recipient must verify their email before signing in.' : 'Account created');
     } catch (error) {
@@ -248,7 +275,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
 
   const togglePerson = async person => {
     const isActive = person.isActive === false;
-    if (!window.confirm(`${isActive ? 'Reactivate' : 'Deactivate'} ${person.name}'s school account?`)) return;
+    if (!window.confirm(`${isActive ? 'Activate' : 'Deactivate'} ${person.name}'s school account?${person.staffAccess?.permissions.length ? ' This account retains its '+person.staffAccess.title+' permissions when activated.' : ''}`)) return;
     setBusy(true);
     try {
       await request(`/api/school/people/${person._id}`, {
@@ -332,8 +359,8 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
   if (!school) {
     return (
       <main className="school-onboarding ss-enrollment">
-        <header className="ss-enrollment-header"><button className="ss-logo" onClick={() => navigate('/')} aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere.</button><button className="school-back" onClick={() => navigate('/signin')}>Already a member? Sign in <span aria-hidden="true">↗</span></button></header>
-        <section className="school-hero"><p className="ss-kicker">GREAT SCHOOL DAYS START HERE</p><h1>A place for your <em>whole school.</em></h1><p>Create a workspace for your community, or join the one that is waiting for you.</p></section>
+        <header className="ss-enrollment-header"><button className="ss-logo" onClick={() => navigate('/')} aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere</button><button className="school-back" onClick={() => navigate('/signin')}>Already a member? Sign in <span aria-hidden="true">↗</span></button></header>
+        <section className="school-hero"><p className="ss-kicker">School registration</p><h1>Set up your <em>workspace</em></h1><p>Register your school or join with a private code from your administrator.</p></section>
         <section className="school-card">
           <div className="school-mode-tabs">
             <button className={mode === 'create' ? 'active' : ''} onClick={() => setMode('create')}>Create a school</button>
@@ -374,51 +401,56 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
 
   const role = user?.role;
   const canManage = role === 'admin' || role === 'teacher';
+  const panel = ['member','family','codes'].includes(params.get('panel')) ? params.get('panel') : 'directory';
+  const category = params.get('category') || '';
+  const filteredPeople = people.filter(person =>
+    (!category || (category === 'inactive' ? person.isActive === false : person.role === category)) &&
+    [person.name, person.email, person.className, person.staffAccess?.title].some(value =>
+      value?.toLowerCase().includes(personQuery.trim().toLowerCase())));
+  const openPanel = (next, person) => {
+    setEditingPerson(person?._id || null);
+    setPersonForm({ name: person?.name || '', email: person?.email || '', role: person?.role || 'student', className: person?.className || '', password: '' });
+    setTab('people', { panel:next });
+  };
 
   return (
     <main className="school-portal">
-      <WorkspaceSidebar title={school.name} subtitle={school.code} onOverview={() => setTab('overview')} onLogout={onLogout}>
+      <WorkspaceSidebar title="SchoolSphere" subtitle={school.name} onOverview={() => setTab('overview')} onLogout={onLogout}>
         {navigation.map(group => <div className="workspace-nav-group" key={group.section}><p>{group.section}</p>
           {group.items.map(([id, label, icon]) => <button key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><WorkspaceIcon name={icon} /><span>{label}</span></button>)}
         </div>)}
       </WorkspaceSidebar>
       <section className="school-content">
-        <header className="school-header"><div><p>SCHOOLSPHERE / {role?.toUpperCase()} WORKSPACE</p><h1>{tab === 'overview' ? 'Dashboard' : navigation.flatMap(group => group.items).find(([id]) => id === tab)?.[1]}</h1><p className="workspace-description">{viewDescriptions[tab]}</p></div><div className="workspace-identity"><span className="workspace-avatar" aria-hidden="true">{user.name?.slice(0, 1).toUpperCase()}</span><div className="school-user"><strong>{user?.name}</strong><span>{school.name}</span></div></div></header>
+        <WorkspaceTools user={user} navigation={navigation} setTab={setTab} tab={tab}/>
+        {tab !== 'overview' && <p className="section-note">{tab === 'submissions' && (role === 'admin' || delegated(user, 'results')) ? 'Assessment submissions across the school.' : viewDescriptions[tab]}</p>}
         {invalidView && <p className="school-message error" role="alert">That section is not available for your role. Choose a section from your workspace menu.</p>}
         {message && <div className="school-message error" role="alert">{message}</div>}
-        {tab === 'academics' && role === 'admin' && <AcademicsWorkspace onClassesChange={setSchoolClasses} />}
-        {tab === 'attendance' && <AttendanceWorkspace role={role} />}
+        {tab === 'academics' && (role === 'admin' || delegated(user, 'academics')) && <AcademicsWorkspace delegated={role !== 'admin'} onClassesChange={role === 'admin' ? setSchoolClasses : undefined} />}
+        {tab === 'attendance' && <AttendanceWorkspace schoolWide={delegated(user, 'attendance')} role={role} />}
         {tab === 'learning' && <LearningWorkspace role={role} />}
-        {tab === 'timetable' && <TimetableWorkspace role={role} />}
-        {tab === 'library' && <LibraryWorkspace role={role} />}
+        {tab === 'timetable' && <TimetableWorkspace schoolWide={delegated(user, 'timetable')} role={role} />}
+        {tab === 'library' && <LibraryWorkspace schoolWide={delegated(user, 'library')} role={role} />}
         {tab === 'transport' && ['admin', 'student'].includes(role) && <TransportWorkspace role={role} />}
         {tab === 'certificates' && ['admin', 'student'].includes(role) && <CertificatesWorkspace role={role} />}
         {tab === 'fees' && ['admin', 'student'].includes(role) && <FinanceWorkspace role={role} students={people.filter(person => person.role === 'student')} />}
-        {tab === 'examinations' && <ExamsWorkspace role={role} />}
+        {tab === 'examinations' && <ExamsWorkspace schoolWide={delegated(user, 'examinations')} role={role} />}
         {tab === 'account' && <SchoolAccount />}
 
-        {tab === 'overview' && overview && (
-          <>
-            <section className="workspace-welcome"><div><p className="ss-kicker">A LITTLE MORE CONNECTED</p><h2>Welcome to your school day, <em>{user.name?.split(' ')[0]}.</em></h2><p>{role === 'student' ? 'Your schoolwork, schedules and progress are ready when you are.' : 'Make room for what matters. Your school essentials are right here.'}</p></div><WorkspaceIcon name="academics" /></section>
-            <div className="school-stats">
-              {role === 'admin' && <><article><strong>{overview.counts.teachers}</strong><span>Teachers</span></article><article><strong>{overview.counts.students}</strong><span>Students</span></article></>}
-              {canManage && <article><strong>{overview.counts.quizzes}</strong><span>Assessments</span></article>}<article><strong>{overview.counts.assignments}</strong><span>Assignments</span></article>
-            </div>
-            {role === 'admin' && <div className="school-code-card"><div><span>Teacher join code</span><strong>{school.teacherJoinCode}</strong></div><div><span>Student join code</span><strong>{school.studentJoinCode}</strong></div></div>}
-            <section className="workspace-shortcuts" aria-label="School shortcuts">{[
-              [role === 'admin' ? 'academics' : 'assignments', role === 'admin' ? 'Organize your school' : role === 'student' ? 'Open my tests' : 'Manage assignments', 'learning', 'Pick up where your school day starts.'],
-              ['timetable', 'See the week ahead', 'calendar', 'Find your saved class schedule.'],
-              ['announcements', 'Stay in the loop', 'notices', 'Read the latest from your school.']
-            ].map(([id, title, icon, description]) => <button key={id} onClick={() => setTab(id)}><WorkspaceIcon name={icon} /><strong>{title}</strong><span>{description}</span><b aria-hidden="true">↗</b></button>)}</section>
-            <div className="school-grid">
-              <section><h2>Announcements</h2>{overview.announcements?.length ? overview.announcements.map(item => <article className="school-list-item" key={item._id}><strong>{item.title}</strong><p>{item.message}</p></article>) : <p className="school-empty">No announcements yet.</p>}</section>
-              <section><h2>Recent activity</h2>{progress.length ? progress.slice(0, 5).map(item => <article className="school-list-item" key={item._id}><strong>{item.quizId?.title || 'Quiz'}</strong><p>{item.percentage}% — {item.passed ? 'Passed' : 'Needs review'}</p></article>) : <p className="school-empty">No submissions yet.</p>}</section>
-            </div>
-          </>
-        )}
+        {tab === 'overview' && overview && <SchoolDashboard {...{ user, school, people, schoolClasses, overview, progress, assignments, setTab }}/>}
+        {tab === 'roles' && role === 'admin' && <StaffRoles initialTeacher={params.get('teacher')} people={people} catalog={roleCatalog} onPeople={() => setTab('people')}
+          onSaved={(id, staffAccess) => setPeople(previous => previous.map(person => person._id === id ? { ...person, staffAccess } : person))}/>}
 
         {tab === 'people' && role === 'admin' && (
           <>
+            <div className="school-module-tabs" role="group" aria-label="People views">
+              {[['directory','Directory'],['member',editingPerson ? 'Edit member' : 'Add member'],['family','Family access'],['codes','Join codes']].map(([id,label]) =>
+                <button key={id} aria-pressed={panel === id} disabled={busy} onClick={() => { if (id !== panel) openPanel(id); }}>{label}</button>)}
+            </div>
+            {panel === 'codes' && <section className="school-panel"><h2>Private join codes</h2>
+              <p>Share each code only with the intended group. Check the member’s identity and class in the directory before activating their account.</p>
+              <div className="school-code-card"><div><span>Teacher join code</span><strong>{school.teacherJoinCode}</strong></div><div><span>Student join code</span><strong>{school.studentJoinCode}</strong></div></div>
+            </section>}
+            {panel === 'member' &&
             <form className="school-panel school-form compact" onSubmit={addPerson}>
               <h2>{editingPerson ? 'Edit school member' : 'Add school member'}</h2>
               <label>Full name<input required autoComplete="name" placeholder="Full name" value={personForm.name} onChange={e => setPersonForm({ ...personForm, name: e.target.value })} /></label>
@@ -427,16 +459,35 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
               <label>Member role<select disabled={Boolean(editingPerson)} value={personForm.role} onChange={e => setPersonForm({ ...personForm, role: e.target.value })}><option value="student">Student</option><option value="teacher">Teacher</option><option value="parent">Parent</option></select></label>
               {personForm.role === 'student' && <label>Class / grade<input required placeholder="Class / grade" value={personForm.className} onChange={e => setPersonForm({ ...personForm, className: e.target.value })} /></label>}
               <button className="school-primary" disabled={busy}>{editingPerson ? 'Save account' : 'Create account'}</button>
-              {editingPerson && <button type="button" onClick={() => { setEditingPerson(null); setPersonForm({ name: '', email: '', password: '', role: 'student', className: '' }); }}>Cancel editing</button>}
-            </form>
-            <section className="school-panel"><h2>School members</h2><p>Email verification and administrator membership approval are separate requirements.</p><WorkspaceTable label="School members"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Class</th><th>Status</th><th>Email verification</th><th>Actions</th></tr></thead><tbody>{people.map(person => <tr key={person._id}><td>{person.name}</td><td>{person.email}</td><td>{person.role}</td><td>{person.className || '—'}</td><td>{person.isActive === false ? 'Inactive' : 'Active'}</td><td>{person.emailVerifiedAt ? 'Confirmed' : person.emailVerificationRequired ? 'Required before sign-in' : 'Not recorded'}</td><td>{person.role !== 'admin' && <><button disabled={busy} onClick={() => { setEditingPerson(person._id); setPersonForm({ name: person.name, email: person.email, role: person.role, className: person.className || '', password: '' }); }}>Edit</button><button disabled={busy} onClick={() => togglePerson(person)}>{person.isActive === false ? 'Reactivate' : 'Deactivate'}</button></>}</td></tr>)}</tbody></WorkspaceTable></section>
+              <button type="button" onClick={() => openPanel('directory')}>Cancel</button>
+            </form>}
+            {panel === 'directory' && <section className="school-panel member-directory">
+              <div className="directory-toolbar"><h2>School members</h2>
+                <input aria-label="Search members" type="search" placeholder="Search name, email or class" value={personQuery} onChange={event => setPersonQuery(event.target.value)}/>
+                <select aria-label="Filter members" value={category} onChange={event => setView('people',{ category:event.target.value })}>
+                  <option value="">All members</option><option value="teacher">Teachers</option><option value="student">Students</option><option value="parent">Parents</option><option value="inactive">Inactive accounts</option>
+                </select>
+              </div>
+              <p>Review membership and class details before activating an account. Email verification is separate.</p>
+              <WorkspaceTable label="School members"><thead><tr><th>Member</th><th>Role</th><th>Class</th><th>Status</th><th>Email verification</th><th>Actions</th></tr></thead>
+                <tbody>{filteredPeople.map(person => <tr key={person._id}>
+                  <td><strong>{person.name}</strong><br/>{person.email}</td><td data-label="Role">{person.staffAccess?.title || person.role}</td><td data-label="Class">{person.className || '—'}</td>
+                  <td data-label="Status">{person.isActive === false ? 'Inactive' : <span className="school-badge">Active</span>}</td>
+                  <td data-label="Email verification">{person.emailVerifiedAt ? 'Confirmed' : person.emailVerificationRequired ? 'Required before sign-in' : 'Not recorded'}</td>
+                  <td>{person.role !== 'admin' && <><button disabled={busy} onClick={() => openPanel('member',person)}>Edit</button>
+                    {person.role === 'teacher' && <button onClick={() => setTab('roles', { teacher:person._id })}>Manage access</button>}
+                    <button disabled={busy} onClick={() => togglePerson(person)}>{person.isActive === false ? 'Activate' : 'Deactivate'}</button></>}</td>
+                </tr>)}</tbody></WorkspaceTable>
+              {!filteredPeople.length && <p>No members match these filters.</p>}
+            </section>}
+            {panel === 'family' &&
             <form className="school-panel school-form" onSubmit={saveParentLink}>
               <h2>Verify parent-child access</h2><p>Only link a parent after your school has verified their relationship to the student.</p>
               <label>Parent<select required value={parentLink.parentId} onChange={e => setParentLink({ ...parentLink, parentId: e.target.value })}><option value="">Select parent</option>{people.filter(person => person.role === 'parent').map(person => <option key={person._id} value={person._id}>{person.name} ({person.email})</option>)}</select></label>
               <label>Student<select required value={parentLink.studentId} onChange={e => setParentLink({ ...parentLink, studentId: e.target.value })}><option value="">Select student</option>{people.filter(person => person.role === 'student').map(person => <option key={person._id} value={person._id}>{person.name} ({person.className})</option>)}</select></label>
               <label>Relationship<input required value={parentLink.relationship} onChange={e => setParentLink({ ...parentLink, relationship: e.target.value })} /></label>
               <button className="school-primary" disabled={busy}>Save verified link</button>
-            </form>
+            </form>}
           </>
         )}
 
@@ -484,7 +535,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
 
         {tab === 'progress' && <section className="school-panel"><h2>{role === 'student' ? 'My progress' : 'School progress'}</h2><WorkspaceTable label="Assessment progress"><thead><tr>{role !== 'student' && <th>Student</th>}<th>Quiz</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{progress.map(item => <tr key={item._id}>{role !== 'student' && <td>{item.studentId?.name}</td>}<td>{item.quizId?.title}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Needs review'}</td><td>{new Date(item.submittedAt).toLocaleDateString()}</td></tr>)}</tbody></WorkspaceTable>{!progress.length && <p className="school-empty">Progress will appear after tests are submitted.</p>}</section>}
 
-        {tab === 'announcements' && <NoticesWorkspace role={user.role} />}
+        {tab === 'announcements' && <NoticesWorkspace onChange={refreshNotices} openManager={params.get('panel') === 'manage'} schoolWide={delegated(user, 'notices')} role={user.role} />}
       </section>
 
       {activeAssignment && <AssessmentAttempt key={activeAssignment._id} assignment={activeAssignment} onClose={() => { setTab('assignments', { attempt: null }); loadSchool(); }}

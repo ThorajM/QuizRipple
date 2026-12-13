@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const TeacherAssignment = require('./models/TeacherAssignment');
 const { SchoolClass } = require('./models/Academic');
+const { can } = require('./staffAccess');
 const User = require('./models/User');
 const { ParentStudent } = require('./models/Operations');
 
@@ -28,9 +29,9 @@ const schoolToday = (school, date = new Date()) => {
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
 };
 
-const classAccess = async (user, classId) => {
+const classAccess = async (user, classId, permission) => {
   const grade = await schoolRecord(SchoolClass, classId, user.schoolId);
-  if (user.role === 'admin') return grade;
+  if (can(user, permission)) return grade;
   if (user.role !== 'teacher' || !await TeacherAssignment.exists({
     schoolId: user.schoolId, teacherId: user._id, classId: grade._id, status: 'active'
   })) fail(403, 'You are not assigned to teach this class');

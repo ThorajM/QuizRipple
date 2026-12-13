@@ -8,6 +8,16 @@ const userSchema = new mongoose.Schema({
   emailVerificationExpiresAt: { type: Date, select: false },
   emailVerificationRequestedAt: { type: Date, select: false },
   isActive: { type: Boolean, default: true },
+  staffAccess: {
+    type: new mongoose.Schema({
+      title: { type: String, required: true },
+      permissions: [String],
+      revision: { type: Number, required: true }
+    }, { _id: false }),
+    default: undefined
+  },
+  // Kept with the grant so an access change and its history are one atomic write.
+  staffAccessHistory: { type: [mongoose.Schema.Types.Mixed], select: false, default: undefined },
   authVersion: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
   passwordResetHash: { type: String, select: false, match: /^[a-f0-9]{64}$/ },
   passwordResetExpiresAt: { type: Date, select: false },

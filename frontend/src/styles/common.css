@@ -3,14 +3,14 @@
 /* CSS Variables - Design System */
 :root {
   /* Primary Colors */
-  --primary: #667eea;
-  --primary-light: #818cf8;
-  --primary-dark: #4f46e5;
-  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --primary-gradient-reverse: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  --primary: #245bea;
+  --primary-light: #6399fa;
+  --primary-dark: #1849cc;
+  --primary-gradient: linear-gradient(135deg, #245bea 0%, #153888 100%);
+  --primary-gradient-reverse: linear-gradient(135deg, #153888 0%, #245bea 100%);
   
   /* Secondary Colors */
-  --secondary: #764ba2;
+  --secondary: #153888;
   --secondary-light: #a78bfa;
   --secondary-dark: #6d28d9;
   
@@ -31,7 +31,7 @@
   --bg-secondary: #f9fafb;
   --bg-tertiary: #f3f4f6;
   --bg-dark: #1f2937;
-  --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  --bg-gradient: linear-gradient(135deg, #245bea 0%, #153888 50%, #f093fb 100%);
   
   /* Status Colors */
   --success: #059669;
@@ -50,7 +50,7 @@
   /* Border Colors */
   --border-primary: #e5e7eb;
   --border-secondary: #d1d5db;
-  --border-focus: #667eea;
+  --border-focus: #245bea;
   
   /* Shadow Colors */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -154,7 +154,7 @@ body {
 }
 
 /* Button Reset */
-button {
+:where(button) {
   background: none;
   border: none;
   padding: 0;
@@ -895,7 +895,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #245bea 0%, #153888 100%);
   color: white;
 }
 

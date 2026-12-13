@@ -1,12 +1,12 @@
-.question-files { display: grid; gap: 10px; min-width: 0; padding: 15px; border: 1px solid #d7e2d1; border-radius: 9px; background: #f3f6ed; overflow-wrap: anywhere; }
+.question-files { display: grid; gap: 10px; min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--canvas); overflow-wrap: anywhere; }
 .question-files h3, .question-files p { margin: 0; }
 .question-files > p, .question-file-guide, .question-file-preview { color: #455e50; }
 .question-file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .question-file-download, .question-files .question-file-actions button:not(.school-primary) {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 11px; border: 1px solid #c9d6c4;
-  border-radius: 7px; background: #fffefa; color: #193f31; font: inherit; font-weight: 650; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 11px; border: 1px solid #cfd9eb;
+  border-radius: 7px; background: #fff; color: var(--ink); font: inherit; font-weight: 650; text-decoration: none;
 }
-.question-file-download:hover { border-color: #648269; background: #e8f1e3; }
+.question-file-download:hover { border-color: #648269; background: #eaf2ff; }
 .question-file-input { margin: 2px 0 0; min-width: 0; }
 .question-files .question-file-input input { min-width: 0; width: 100%; }
 .question-file-guide summary, .question-paste summary { cursor: pointer; font-weight: 650; }
@@ -14,10 +14,10 @@
 .question-file-guide li + li { margin-top: 4px; }
 .question-file-guide code { font-size: .95em; }
 .question-files .school-message { margin: 0; }
-.question-file-preview { display: grid; gap: 7px; min-width: 0; padding: 13px; border: 1px solid #cddcca; border-radius: 7px; background: #fffefa; }
+.question-file-preview { display: grid; gap: 7px; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
 .question-file-preview li { display: list-item; overflow-wrap: anywhere; }
 .question-file-preview ol { margin-top: 0; }
-.question-paste { min-width: 0; border-top: 1px solid #dbe4d8; padding-top: 12px; }
+.question-paste { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .question-paste p, .question-paste textarea { margin-block: 8px; }
 .assessment-questions { display: grid; gap: 13px; }
 .assessment-questions fieldset { display: grid; gap: 10px; }
@@ -25,7 +25,7 @@
 .assessment-questions .assessment-options { display: grid; gap: 8px; }
 .assessment-questions .assessment-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .assessment-questions .assessment-correct { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; }
-.assessment-questions .assessment-correct input { width: auto; accent-color: #193f31; }
+.assessment-questions .assessment-correct input { width: auto; accent-color: var(--ink); }
 .assessment-questions .assessment-row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .assessment-questions .assessment-row-actions button { text-align: left; }
 @media (max-width: 520px) {

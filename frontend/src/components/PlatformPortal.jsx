@@ -4,7 +4,6 @@ import { schoolRequest } from '../schoolApi';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
 import SchoolAccount from './SchoolAccount';
-import '../styles/SchoolPortal.css';
 
 const views = ['overview', 'account'];
 

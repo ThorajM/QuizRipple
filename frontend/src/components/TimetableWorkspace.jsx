@@ -6,8 +6,8 @@ const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const newPeriod = () => ({ name: '', startTime: '', endTime: '', teacherId: '', subjectId: '', room: '' });
 const idOf = value => value?._id || value || '';
 
-export default function TimetableWorkspace({ role, students = [], initialStudentId = '' }) {
-  const staff = role === 'admin' || role === 'teacher';
+export default function TimetableWorkspace({ schoolWide = false, role, students = [], initialStudentId = '' }) {
+  const staff = (role === 'admin' || schoolWide) || role === 'teacher';
   const [setup, setSetup] = useState(null);
   const [classId, setClassId] = useState('');
   const [sectionId, setSectionId] = useState('');
@@ -19,7 +19,7 @@ export default function TimetableWorkspace({ role, students = [], initialStudent
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const loadSetup = useCallback(async () => setSetup(await schoolRequest('/api/academics')), []);
+  const loadSetup = useCallback(async () => setSetup(await schoolRequest(schoolWide ? '/api/academics?scope=timetable' : '/api/academics')), [schoolWide]);
   const load = useCallback(async () => {
     if ((staff && !classId) || (role === 'parent' && !studentId)) { setData(null); return; }
     const query = new URLSearchParams(Object.fromEntries(Object.entries({ classId, sectionId, studentId }).filter(([, value]) => value)));
@@ -76,7 +76,7 @@ export default function TimetableWorkspace({ role, students = [], initialStudent
     </fieldset>
     <p>All period times use the school timezone: {data?.timeZone || setup?.timeZone || 'loading'}.</p>
     {data?.legacyCount > 0 && <p role="status">{data.legacyCount} older day schedule(s) require administrator review and are not published. Administrators can edit or delete them below.</p>}
-    {role === 'admin' && setup && classId && sectionId && <form className="school-panel school-form" onSubmit={save}>
+    {(role === 'admin' || schoolWide) && setup && classId && sectionId && <form className="school-panel school-form" onSubmit={save}>
       <h3>{editing ? 'Edit day schedule' : 'Create day schedule'}</h3>
       <fieldset disabled={busy} className="school-request-fields">
         <label>Weekday<select value={day} onChange={event => setDay(event.target.value)}>{days.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
@@ -102,7 +102,7 @@ export default function TimetableWorkspace({ role, students = [], initialStudent
       <WorkspaceTable label={record.day + " timetable"}><thead><tr><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th></tr></thead><tbody>{record.entries.map((entry, index) => <tr key={index}>
         <td>{entry.name}</td><td>{entry.startTime} - {entry.endTime}</td><td>{entry.subjectId?.name || 'Unavailable subject'}</td><td>{entry.teacherId?.name || 'Former teacher'}</td><td>{entry.room || 'Not specified'}</td>
       </tr>)}</tbody></WorkspaceTable>
-      {role === 'admin' && <div className="school-module-tabs"><button disabled={busy} onClick={() => edit(record)}>Edit schedule</button><button disabled={busy} onClick={() => remove(record)}>Delete day schedule</button></div>}
+      {(role === 'admin' || schoolWide) && <div className="school-module-tabs"><button disabled={busy} onClick={() => edit(record)}>Edit schedule</button><button disabled={busy} onClick={() => remove(record)}>Delete day schedule</button></div>}
     </section>)}
   </section>;
 }
