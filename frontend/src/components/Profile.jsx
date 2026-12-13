@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { API as API_BASE_URL, renewPasswordSession } from '../schoolApi';
 import '../styles/Profile.css';
+import { applyAppearance } from '../appearance';
 
 const Profile = ({ onError, onSuccess, onLogout }) => {
   const navigate = useNavigate();
@@ -659,6 +660,7 @@ const Profile = ({ onError, onSuccess, onLogout }) => {
       setSaving(true);
       
       localStorage.setItem('userPreferences', JSON.stringify(preferences));
+      applyAppearance(preferences.theme);
       
       try {
         const headers = getAuthHeaders();

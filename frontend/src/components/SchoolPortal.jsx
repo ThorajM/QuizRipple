@@ -18,7 +18,7 @@ import SchoolAccount from './SchoolAccount';
 import AssessmentAttempt from './AssessmentAttempt';
 import AssessmentQuestions, { assessmentQuestionIds } from './AssessmentQuestions';
 import { validateQuestions } from '../questionFiles';
-import { SchoolMark } from './SchoolSphereLanding';
+import { AppearanceButton, SchoolMark } from './SiteFrame';
 import useWorkspaceLocation from '../useWorkspaceLocation';
 import WorkspaceSidebar, { WorkspaceIcon } from './WorkspaceSidebar';
 import { API } from '../schoolApi';
@@ -359,7 +359,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
   if (!school) {
     return (
       <main className="school-onboarding ss-enrollment">
-        <header className="ss-enrollment-header"><button className="ss-logo" onClick={() => navigate('/')} aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere</button><button className="school-back" onClick={() => navigate('/signin')}>Already a member? Sign in <span aria-hidden="true">↗</span></button></header>
+        <header className="ss-enrollment-header"><button className="ss-logo" onClick={() => navigate('/')} aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere</button><button className="school-back" onClick={() => navigate('/signin')}>Sign in <span aria-hidden="true">↗</span></button><AppearanceButton/></header>
         <section className="school-hero"><p className="ss-kicker">School registration</p><h1>Set up your <em>workspace</em></h1><p>Register your school or join with a private code from your administrator.</p></section>
         <section className="school-card">
           <div className="school-mode-tabs">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SchoolIllustration, SchoolMark } from './SchoolSphereLanding';
+import SchoolIllustration from './SchoolArt';
+import { AppearanceButton, SchoolMark } from './SiteFrame';
 import { API } from '../schoolApi';
 import '../styles/SignIn.css';
 
@@ -40,7 +41,7 @@ export default function SignIn({ onSuccess }) {
 
     </section>
     <section className="ss-auth-main">
-      <Link to="/" className="ss-auth-back"><span aria-hidden="true">←</span> Back to home</Link>
+      <div className="access-controls"><Link to="/" className="ss-auth-back"><span aria-hidden="true">←</span> Back to home</Link><AppearanceButton/></div>
       <div className="ss-auth-form-wrap">
         <span className="ss-auth-tag">YOUR SCHOOL WORKSPACE</span>
         <h2>Welcome back</h2><p className="ss-auth-description">Sign in with your school email and password.</p>

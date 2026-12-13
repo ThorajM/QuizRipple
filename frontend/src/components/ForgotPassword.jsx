@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SchoolIllustration, SchoolMark } from './SchoolSphereLanding';
+import SchoolIllustration from './SchoolArt';
+import { AppearanceButton, SchoolMark } from './SiteFrame';
 import { API } from '../schoolApi';
 import '../styles/SignIn.css';
 import '../styles/RecoveryAuth.css';
@@ -62,7 +63,7 @@ export default function ForgotPassword({ onBack, onResetSent, onError }) {
   return (
     <main className="ss-recovery">
       <section className="ss-recovery-story">
-        <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere.</Link>
+        <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere</Link>
         <div className="ss-recovery-copy">
           <p className="ss-auth-tag">ACCOUNT RECOVERY</p>
           <h1>Let’s get you<br /><em>back.</em></h1>
@@ -71,7 +72,7 @@ export default function ForgotPassword({ onBack, onResetSent, onError }) {
         <SchoolIllustration />
       </section>
       <section className="ss-recovery-main">
-        <button type="button" className="ss-auth-back" onClick={back}><span aria-hidden="true">←</span> Back to sign in</button>
+        <div className="access-controls"><button type="button" className="ss-auth-back" onClick={back}><span aria-hidden="true">←</span> Back to sign in</button><AppearanceButton/></div>
         <div className="ss-recovery-form-wrap">
           <span className="ss-recovery-kicker">YOUR SCHOOL WORKSPACE</span>
           <h2>Reset password.</h2>

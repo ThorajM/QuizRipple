@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, Megaphone } from 'lucide-react';
 import { WorkspaceIcon } from './WorkspaceSidebar';
-import Campus from './Campus';
+import SchoolArt from './SchoolArt';
 
 export default function SchoolDashboard({ user, school, overview, people, schoolClasses, assignments, progress, setTab }) {
   const admin = user.role === 'admin';
@@ -37,7 +37,7 @@ export default function SchoolDashboard({ user, school, overview, people, school
     <section className="day-banner">
       <div><p><CalendarDays size={16}/>{date}</p><h2>Welcome back, {user.name.split(' ')[0]}!</h2>
       <span>{school.name} <b>·</b> {user.staffAccess?.title || (admin ? 'School administrator' : student ? user.className || 'Student' : 'Teacher')}</span></div>
-      <Campus/>
+      <SchoolArt/>
     </section>
     <section className="day-stats" aria-label="School totals">{stats.map(([label,count,icon,id,filter]) =>
       <button key={label} onClick={() => setTab(id,{ category:filter })}><span className="day-symbol"><WorkspaceIcon name={icon}/></span><span>{label}<strong>{count}</strong></span><ChevronRight size={16}/></button>)}</section>

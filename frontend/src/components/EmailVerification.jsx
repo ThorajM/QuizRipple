@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { API } from '../schoolApi';
-import { SchoolIllustration, SchoolMark } from './SchoolSphereLanding';
+import SchoolIllustration from './SchoolArt';
+import { AppearanceButton, SchoolMark } from './SiteFrame';
 import '../styles/SignIn.css';
 import '../styles/RecoveryAuth.css';
 
@@ -41,7 +42,7 @@ function VerificationForm({ token }) {
   };
   return <main className="ss-recovery">
     <section className="ss-recovery-story">
-      <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere.</Link>
+      <Link to="/" className="ss-logo" aria-label="SchoolSphere home"><span><SchoolMark /></span>SchoolSphere</Link>
       <div className="ss-recovery-copy">
         <p className="ss-auth-tag">ACCOUNT VERIFICATION</p>
         <h1>Confirm your<br /><em>school email.</em></h1>
@@ -50,7 +51,7 @@ function VerificationForm({ token }) {
       <SchoolIllustration />
     </section>
     <section className="ss-recovery-main">
-      <Link to="/signin" className="ss-auth-back"><span aria-hidden="true">←</span> Back to sign in</Link>
+      <div className="access-controls"><Link to="/signin" className="ss-auth-back"><span aria-hidden="true">←</span> Back to sign in</Link><AppearanceButton/></div>
       <div className="ss-recovery-form-wrap">
         <span className="ss-recovery-kicker">EMAIL SECURITY</span>
         <h2>{token ? 'Verify email.' : 'Request verification.'}</h2>

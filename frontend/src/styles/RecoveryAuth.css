@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
   min-height: 100vh;
-  background: #fff;
+  background: var(--paper);
 }
 
 .ss-recovery-story {
@@ -11,7 +11,7 @@
   min-height: 100vh;
   padding: 40px 55px 25px;
   overflow: hidden;
-  background: #eaf2ff;
+  background: var(--tint);
 }
 
 .ss-recovery-story .campus-art {
@@ -100,9 +100,9 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  border: 1px solid #cfd9eb;
+  border: 1px solid var(--field-line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 14px;
@@ -154,15 +154,15 @@
 }
 
 .ss-recovery-message {
-  border: 1px solid #cfd9eb;
-  background: #eaf2ff;
-  color: #3e5f43;
+  border: 1px solid var(--field-line);
+  background: var(--tint);
+  color: var(--ok);
 }
 
 .ss-recovery-error {
   border: 1px solid #d7b6a8;
-  background: #fff1e9;
-  color: #87391f;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .ss-recovery-strength {
@@ -207,7 +207,7 @@
 }
 
 .ss-recovery-actions button:disabled {
-  color: #cfd9eb;
+  color: var(--field-line);
   cursor: not-allowed;
   text-decoration: none;
 }

@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SchoolMark } from './SchoolSphereLanding';
+import { AppearanceButton, SchoolMark } from './SiteFrame';
 
 import { LayoutDashboard, UsersRound, BookOpen, CalendarDays, ClipboardList, ChartNoAxesCombined,
   Megaphone, Bus, Wallet, Settings, LockKeyhole, ShieldCheck, GraduationCap, ClipboardCheck,
@@ -34,6 +34,7 @@ export default function WorkspaceSidebar({ title, subtitle, onOverview, onLogout
         <span className="workspace-brand-icon"><SchoolMark /></span>
         <span className="workspace-brand-copy"><strong>{title}</strong><span>{subtitle}</span></span>
       </button>
+      <AppearanceButton/>
       <button className="workspace-menu-toggle" ref={menuToggle} aria-controls={menuId} aria-expanded={open} aria-label={open ? 'Close workspace menu' : 'Open workspace menu'} onClick={() => setOpen(previous => !previous)}>{open ? 'Close' : 'Menu'}</button>
     </div>
     <div className="workspace-sidebar-body" id={menuId}>

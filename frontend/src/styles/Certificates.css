@@ -1,18 +1,53 @@
-.certificate-page{max-width:900px;margin:32px auto;padding:20px;color:#18213a;overflow-wrap:anywhere}
-.certificate-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
-.certificate-toolbar label{display:grid;gap:6px;flex:0 1 340px;min-width:0}
-.certificate-toolbar input{padding:10px;box-sizing:border-box;min-width:0;width:100%}
-.certificate-toolbar button{padding:10px 16px;cursor:pointer}
-.certificate-sheet{padding:40px;border:2px solid #53618a;background:white;box-shadow:0 6px 30px #18213a12}
-.certificate-sheet header{text-align:center;border-bottom:1px solid #dce1ed;margin-bottom:28px;padding-bottom:16px}
-.certificate-sheet h2{text-align:center;margin:30px 0}
-.certificate-body{white-space:pre-wrap;line-height:1.9;margin:32px 0}
-.certificate-sheet footer{margin-top:48px;break-inside:avoid;font-size:14px}
-.certificate-revoked{font-size:22px;font-weight:bold;color:#a12d2d;border:2px solid currentColor;padding:16px}
-@media(max-width:600px){.certificate-page{margin:0;padding:16px}.certificate-sheet{padding:20px}.certificate-toolbar input{font-size:16px}.certificate-toolbar button{min-height:44px}}
-@media print{
-  @page{size:A4;margin:12mm}
-  .certificate-toolbar,.global-alert{display:none!important}
-  .certificate-page{max-width:none;padding:0;margin:0}
-  .certificate-sheet{border:1px solid #53618a;box-shadow:none;padding:12mm}
+.verify-view { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0,1.15fr); align-items:center; gap:clamp(36px,7vw,112px); flex:1; padding:60px 3%; }
+.verify-intro .document-art { display:block; width:min(72%,300px); margin:0 0 28px -5% }
+.verify-intro h1 { margin:16px 0 22px; max-width:10em }
+.verify-intro>p:last-child { font-size:17px; line-height:1.75; color:var(--soft); max-width:400px }
+.verify-panel { background:var(--paper); border:1px solid var(--line); border-radius:26px; padding:clamp(24px,3vw,46px); box-shadow:var(--lift); min-width:0 }
+.verify-panel label { font:700 clamp(20px,2vw,26px)/1.3 var(--display); letter-spacing:-.035em }
+.verify-panel p { font-size:14px; color:var(--soft); line-height:1.75 }
+.verify-panel form p { margin:10px 0 22px }
+.verify-panel input { width:100%; padding:16px; border:1px solid var(--field-line); border-radius:12px; background:var(--canvas); font:500 16px/1.5 var(--ui); color:var(--ink) }
+.verify-panel input:focus { outline:3px solid var(--tint); border-color:var(--brand) }
+.verify-panel input::placeholder { color:var(--soft) }
+.verify-actions { display:flex; align-items:center; gap:16px; margin-top:16px; font-weight:600 }
+.verify-actions .ss-button { flex:1; min-height:50px }
+.verify-actions button+button { padding:10px 4px; min-height:44px }
+.verify-feedback { scroll-margin-block:20px }
+.verify-note,.verify-error,.registry-result header { display:flex; gap:10px; align-items:flex-start }
+.verify-note { border-top:1px solid var(--line); padding-top:22px; margin-top:26px; color:var(--brand) }
+.verify-note svg,.verify-error svg,.registry-result svg { flex-shrink:0; margin-top:2px }
+.verify-note p { font-size:13px }
+.verify-panel .verify-error,.registry-result.invalid { color:var(--danger); background:var(--danger-bg) }
+.verify-error,.registry-result { padding:16px; border-radius:14px; margin-top:20px }
+.registry-result.match { background:var(--ok-bg); color:var(--ok) }
+.registry-result header h2 { color:inherit; font:700 18px/1.4 var(--display); letter-spacing:-.02em; margin:0 }
+.registry-result>p { margin:8px 0 14px; color:inherit }
+.registry-result dl { margin:0; color:var(--ink); font-size:14px }
+.registry-result dl div { display:grid; grid-template-columns:32% minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid color-mix(in srgb,currentColor 12%,transparent) }
+.registry-result dt { color:var(--soft) }
+.registry-result dd { font-weight:600; overflow-wrap:anywhere }
+.certificate-page { width:min(92%,900px); margin:32px auto; color:var(--ink); overflow-wrap:anywhere; font:15px/1.7 var(--ui) }
+.certificate-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:20px }
+.certificate-toolbar button,.certificate-page [role=alert] button { display:flex; align-items:center; gap:8px; background:var(--action); color:white; padding:12px 16px; border-radius:10px }
+.certificate-toolbar button:disabled { opacity:.5; cursor:not-allowed }
+.certificate-sheet { padding:clamp(28px,5vw,66px); background:#fffcf4; color:#302549; border:4px double #7552b3; outline:1px solid #c2a77c; outline-offset:-14px; box-shadow:var(--lift) }
+.certificate-sheet header { text-align:center; border-bottom:1px solid #cebb99; margin-bottom:28px; padding-bottom:16px }
+.certificate-sheet h1,.certificate-sheet h2 { font:500 clamp(26px,4vw,40px)/1.2 var(--serif); margin:14px 0 }
+.certificate-sheet h2 { text-align:center; margin:30px 0; font-size:clamp(23px,3vw,32px) }
+.certificate-body { white-space:pre-wrap; line-height:1.9; margin:32px 0 }
+.certificate-sheet footer { margin-top:48px; break-inside:avoid; font-size:14px }
+.certificate-sheet footer a { text-decoration:underline }
+.certificate-revoked { font-size:20px; font-weight:bold; color:#a12d2d; border:2px solid; padding:16px }
+@media(max-width:850px) {
+  .verify-view { grid-template-columns:minmax(0,1fr); padding:28px 0 40px; gap:26px; max-width:570px }
+  .verify-intro .document-art { float:right; width:28%; margin:6px 0 0 8px }
+  .verify-intro h1 { margin:10px 0 16px }
+  .verify-intro>p:last-child { font-size:15px; max-width:none }
+  .verify-panel { padding:23px 18px }
+}
+@media print {
+  @page { size:A4; margin:12mm }
+  .certificate-toolbar,.global-alert,.verify-panel form,.verify-intro .document-art { display:none!important }
+  .certificate-page,.verify-view { display:block; max-width:none; width:100%; padding:0; margin:0 }
+  .certificate-sheet { background:white; box-shadow:none; padding:12mm }
 }

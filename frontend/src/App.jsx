@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Public pages
 import SchoolSphereLanding from './components/SchoolSphereLanding';
@@ -7,6 +7,7 @@ import SignIn from './components/SignIn';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
 import EmailVerification from './components/EmailVerification';
+import InformationPage from './components/InformationPage';
 import Terms from './components/Terms';
 import Privacy from './components/Privacy';
 import CertificatePage from './components/CertificatePage';
@@ -20,11 +21,22 @@ import './styles/LegalTheme.css';
 import './styles/SchoolPortal.css';
 import './styles/SchoolEnrollment.css';
 import './styles/WorkspaceTheme.css';
+import './styles/Appearance.css';
 
 const Profile = React.lazy(() => import('./components/Profile'));
 const SchoolPortal = React.lazy(() => import('./components/SchoolPortal'));
 const PlatformPortal = React.lazy(() => import('./components/PlatformPortal'));
 const ParentPortal = React.lazy(() => import('./components/ParentPortal'));
+
+function PagePosition() {
+  const { pathname } = useLocation();
+  React.useLayoutEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior:'instant' });
+    else window.scrollTo({ top:0, behavior:'instant' });
+  }, [pathname]);
+  return null;
+}
 
 // Enhanced Protected Route Component with token verification
 const ProtectedRoute = SessionGate;
@@ -256,6 +268,7 @@ export default function App() {
 
   return (
     <Router>
+      <PagePosition/>
       <div className="app">
         {/* Global Alerts */}
         {globalSuccess && (
@@ -490,189 +503,9 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           
-          {/* Help Routes */}
-          <Route 
-            path="/help" 
-            element={
-              <div className="help-page content-page">
-                <div className="container">
-                  <div className="page-header">
-                    <h1>Help & Support</h1>
-                    <p>Find answers to common questions and get support</p>
-                  </div>
-                  <div className="page-content">
-                    <div className="help-sections">
-                      <div className="help-section">
-                        <h3>Getting Started</h3>
-                        <p>Learn how to use SchoolSphere effectively</p>
-                      </div>
-                      <div className="help-section">
-                        <h3>School assessments</h3>
-                        <p>Teachers publish class tests. Students open My Tests, start a test and submit before the displayed deadline.</p>
-                      </div>
-                      <div className="help-section">
-                        <h3>Account Management</h3>
-                        <p>Manage your profile and preferences</p>
-                      </div>
-                    </div>
-                    <div className="page-actions">
-                      <button 
-                        className="btn btn-primary"
-                        onClick={() => window.history.back()}
-                      >
-                        ← Go Back
-                      </button>
-                      <button 
-                        className="btn btn-outline"
-                        onClick={() => window.location.href = '/'}
-                      >
-                        🏠 Home
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } 
-          />
-          
-          <Route 
-            path="/contact" 
-            element={
-              <div className="contact-page content-page">
-                <div className="container">
-                  <div className="page-header">
-                    <h1>Contact Us</h1>
-                    <p>Get in touch with our support team</p>
-                  </div>
-                  <div className="page-content">
-                    <div className="contact-info">
-                      <div className="contact-method">
-                        <h3>📧 Email Support</h3>
-                        <p>Contact your school administrator using the details provided by your school.</p>
-                      </div>
-                      <div className="contact-method">
-                        <h3>School account access</h3>
-                        <p>Your school administrator supplies teacher and student join codes and creates parent accounts.</p>
-                      </div>
-                      <div className="contact-method">
-                        <h3>Getting started</h3>
-                        <p>Open Help for instructions on school membership and assessments.</p>
-                      </div>
-                    </div>
-                    <div className="page-actions">
-                      <button 
-                        className="btn btn-primary"
-                        onClick={() => window.history.back()}
-                      >
-                        ← Go Back
-                      </button>
-                      <button 
-                        className="btn btn-outline"
-                        onClick={() => window.location.href = '/'}
-                      >
-                        🏠 Home
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } 
-          />
-
-          {/* Error Handling Routes */}
-          <Route 
-            path="/404" 
-            element={
-              <div className="error-page">
-                <div className="container">
-                  <div className="error-content">
-                    <div className="error-icon">
-                      <i className="fas fa-search"></i>
-                    </div>
-                    <h1>404 - Page Not Found</h1>
-                    <p>The page you're looking for doesn't exist or has been moved.</p>
-                    <div className="error-actions">
-                      <button 
-                        className="btn btn-primary"
-                        onClick={() => window.history.back()}
-                      >
-                        ← Go Back
-                      </button>
-                      <button 
-                        className="btn btn-outline"
-                        onClick={() => window.location.href = '/'}
-                      >
-                        🏠 Go Home
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } 
-          />
-          
-          <Route 
-            path="/unauthorized" 
-            element={
-              <div className="error-page">
-                <div className="container">
-                  <div className="error-content">
-                    <div className="error-icon">
-                      <i className="fas fa-lock"></i>
-                    </div>
-                    <h1>401 - Unauthorized</h1>
-                    <p>You don't have permission to access this resource.</p>
-                    <div className="error-actions">
-                      <button 
-                        className="btn btn-primary"
-                        onClick={() => window.location.href = '/signin'}
-                      >
-                        🔐 Sign In
-                      </button>
-                      <button 
-                        className="btn btn-outline"
-                        onClick={() => window.location.href = '/'}
-                      >
-                        🏠 Go Home
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } 
-          />
-          
-          <Route 
-            path="/server-error" 
-            element={
-              <div className="error-page">
-                <div className="container">
-                  <div className="error-content">
-                    <div className="error-icon">
-                      <i className="fas fa-server"></i>
-                    </div>
-                    <h1>500 - Server Error</h1>
-                    <p>Something went wrong on our end. Please try again later.</p>
-                    <div className="error-actions">
-                      <button 
-                        className="btn btn-primary"
-                        onClick={() => window.location.reload()}
-                      >
-                        🔄 Retry
-                      </button>
-                      <button 
-                        className="btn btn-outline"
-                        onClick={() => window.location.href = '/'}
-                      >
-                        🏠 Go Home
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } 
-          />
-          
+          {['help', 'contact', '404', 'unauthorized', 'server-error'].map(kind =>
+            <Route key={kind} path={'/' + kind} element={<InformationPage key={kind} kind={kind} />} />
+          )}
           {/* Catch all route - redirect to 404 */}
           <Route path="*" element={<Navigate to="/404" replace />} />
         </Routes>

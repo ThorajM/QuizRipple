@@ -41,3 +41,43 @@ test('returning from a pending verification enables a new check and ignores the 
     expect(screen.getByRole('heading', { name: 'Certificate is not currently valid' })).toBeVisible();
   } finally { global.fetch = originalFetch; }
 });
+
+test('accepts a pasted verification URL and sends only the normalized code to the local registry', () => {
+  mockParams = {};
+  mockNavigate.mockClear();
+  render(<CertificatePage verify/>);
+  const field = screen.getByLabelText('Certificate verification code');
+  const submit = screen.getByRole('button', { name: 'Check certificate' });
+  fireEvent.change(field, { target: { value: 'not-a-code' } });
+  fireEvent.click(submit);
+  expect(screen.getByRole('alert')).toHaveTextContent('32-character');
+  expect(mockNavigate).not.toHaveBeenCalled();
+  fireEvent.change(field, { target: { value: ' https://demo.example/certificates/verify/' + 'a1'.repeat(16) + '?source=print ' } });
+  fireEvent.click(submit);
+  expect(mockNavigate).toHaveBeenCalledWith('/certificates/verify/' + 'A1'.repeat(16));
+});
+
+test('distinguishes missing records and unavailable schools from issued records on retry', async () => {
+  const originalFetch = global.fetch;
+  mockParams = { code: 'D'.repeat(32) };
+  const result = status => ({ ok: true, json: async () => ({
+    valid: status === 'issued',
+    certificate: { status, issueDate: '2026-10-01', studentName: 'Test recipient', schoolName: 'Example', title: 'Award', certificateNumber: '001' }
+  }) });
+  global.fetch = jest.fn().mockResolvedValueOnce({ status:404 })
+    .mockResolvedValueOnce(result('school-unavailable')).mockResolvedValueOnce(result('issued'));
+  try {
+    render(<CertificatePage verify/>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No certificate found');
+    const submit = screen.getByRole('button', { name: 'Check certificate' });
+    fireEvent.click(submit);
+    expect(await screen.findByText('School unavailable')).toBeVisible();
+    expect(screen.queryByText('Revoked')).toBeNull();
+    fireEvent.click(submit);
+    expect(await screen.findByText('Issued record found')).toBeVisible();
+    expect(screen.queryByText('School unavailable')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name:'Clear' }));
+    expect(screen.getByLabelText('Certificate verification code')).toHaveValue('');
+    expect(screen.queryByText('Test recipient')).toBeNull();
+  } finally { global.fetch = originalFetch; mockParams = {}; }
+});

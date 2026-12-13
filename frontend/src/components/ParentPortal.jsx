@@ -82,7 +82,7 @@ export default function ParentPortal({ onLogout }) {
         {loading && <p role="status" className="school-panel">Loading verified child links...</p>}
         {linksError && <section className="school-panel"><p role="alert" className="school-message error">{linksError}</p><button onClick={() => setReload(value => value + 1)}>Retry linked children</button></section>}
         {!loading && !linksError && view === 'overview' && <>
-          <section className="workspace-welcome"><div><p className="ss-kicker">GROWING TOGETHER</p><h2>Every school day, <em>a little closer.</em></h2><p>Choose a child to explore their saved schoolwork, schedules and progress.</p></div><WorkspaceIcon name="people" /></section>
+          <section className="workspace-welcome"><div><p className="ss-kicker">Family workspace</p><h2>My children</h2><p>Choose a child to explore their saved schoolwork, schedules and progress.</p></div><WorkspaceIcon name="people" /></section>
           {links.length ? <div className="assignment-grid parent-children">{links.map(child => <article className="assignment-card" key={child._id}>
             <div className="workspace-child-title"><span className="workspace-avatar" aria-hidden="true">{child.name?.slice(0, 1)}</span><div><h2>{child.name}</h2><p>{child.className || 'Class not assigned'}</p></div></div>
             <p className="workspace-child-email">{child.email}</p>

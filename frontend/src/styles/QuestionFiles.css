@@ -1,12 +1,12 @@
 .question-files { display: grid; gap: 10px; min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--canvas); overflow-wrap: anywhere; }
 .question-files h3, .question-files p { margin: 0; }
-.question-files > p, .question-file-guide, .question-file-preview { color: #455e50; }
+.question-files > p, .question-file-guide, .question-file-preview { color: var(--soft); }
 .question-file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .question-file-download, .question-files .question-file-actions button:not(.school-primary) {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 11px; border: 1px solid #cfd9eb;
-  border-radius: 7px; background: #fff; color: var(--ink); font: inherit; font-weight: 650; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 11px; border: 1px solid var(--field-line);
+  border-radius: 7px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 650; text-decoration: none;
 }
-.question-file-download:hover { border-color: #648269; background: #eaf2ff; }
+.question-file-download:hover { border-color: var(--brand); background: var(--tint); }
 .question-file-input { margin: 2px 0 0; min-width: 0; }
 .question-files .question-file-input input { min-width: 0; width: 100%; }
 .question-file-guide summary, .question-paste summary { cursor: pointer; font-weight: 650; }
@@ -14,7 +14,7 @@
 .question-file-guide li + li { margin-top: 4px; }
 .question-file-guide code { font-size: .95em; }
 .question-files .school-message { margin: 0; }
-.question-file-preview { display: grid; gap: 7px; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.question-file-preview { display: grid; gap: 7px; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
 .question-file-preview li { display: list-item; overflow-wrap: anywhere; }
 .question-file-preview ol { margin-top: 0; }
 .question-paste { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }

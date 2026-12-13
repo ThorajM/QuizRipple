@@ -1,0 +1,82 @@
+:root {
+  --brand:#6540c5; --action:#603ac0; --hover:#4c2a9e; --ink:#221d35; --soft:#625e71;
+  --line:#e5e0e9; --field-line:#cec8da; --canvas:#faf9fc; --linen:#fcfaf6; --paper:#fff;
+  --tint:#eee9fc; --wash:#f6f2fd; --art-halo:#eae2ff; --art-line:#493473;
+  --ok:#12624d; --ok-bg:#dff6ed; --danger:#a23935; --danger-bg:#fff0eb;
+  --gold:#824710; --gold-bg:#fff0d7; --lift:0 16px 50px #3822630c,0 3px 8px #38226306;
+  --ui:'Inter Variable',system-ui,sans-serif; --display:'Plus Jakarta Sans Variable',var(--ui);
+  --serif:'Fraunces Variable',Georgia,serif;
+  --font-family:var(--ui); --primary:var(--brand); --text-primary:var(--ink); --border-focus:var(--brand);
+  color-scheme:light;
+}
+@media screen {
+  :root[data-theme=dark] {
+    color-scheme:dark;
+    --brand:#c4abff; --action:#764bd3; --hover:#6740b9; --ink:#f6f3ff; --soft:#c0bad0;
+    --line:#403a50; --field-line:#5f566e; --canvas:#16141e; --linen:#191720; --paper:#24212e;
+    --tint:#392d55; --wash:#2c273c; --art-halo:#3a3050; --art-line:#d3c1ff;
+    --ok:#97e6cb; --ok-bg:#143a35; --danger:#ffb6ad; --danger-bg:#45272d;
+    --gold:#ffd18a; --gold-bg:#42311d; --lift:0 14px 40px #0002;
+  }
+}
+body { color:var(--ink); background:var(--canvas); font-family:var(--ui) }
+.app-loading,.auth-loading { background:var(--ink); color:var(--paper) }
+.appearance,.site-menu { display:inline-grid; place-items:center; border:1px solid var(--line); border-radius:50%; width:42px; height:42px; flex-shrink:0; color:var(--ink); background:var(--paper) }
+.appearance:hover,.site-menu:hover { color:var(--brand); background:var(--tint) }
+.ss-auth-main,.ss-recovery-main { background:var(--paper) }
+.access-controls { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.access-controls .ss-auth-back { align-self:center }
+.ss-auth-story .campus-art,.ss-recovery-story .campus-art { width:95%; margin:auto; max-height:48vh }
+.ss-auth-story,.ss-recovery-story { background:var(--wash); padding-bottom:24px }
+.ss-auth-story-copy,.ss-recovery-copy { margin-top:clamp(30px,6vh,76px) }
+.ss-auth-story h1,.ss-recovery-story h1,.ss-enrollment .school-hero h1 { font-family:var(--serif); font-weight:500; letter-spacing:-.045em }
+.ss-auth-story h1 em,.ss-recovery-story h1 em,.ss-enrollment .school-hero em { font-style:italic }
+.ss-auth :is(.ss-auth-form input,.ss-auth-join),.ss-enrollment .school-card,.ss-enrollment .school-form input,.ss-recovery-form input { border-color:var(--field-line) }
+.ss-auth-form input,.ss-enrollment .school-form input,.ss-recovery-form input { background:var(--canvas); border-radius:12px; color:var(--ink) }
+.ss-auth a:not(.ss-logo,.ss-button),.ss-auth-tag { color:var(--brand) }
+.ss-auth .ss-auth-form .ss-button,.ss-recovery .ss-recovery-form .ss-button,.ss-enrollment .school-primary { background:var(--action); border-radius:12px }
+.ss-auth-story .ss-logo,.ss-recovery-story .ss-logo { color:var(--ink) }
+.ss-enrollment .school-card,.ss-enrollment .school-mode-tabs button.active { background:var(--paper) }
+.ss-enrollment.school-onboarding { background:var(--linen) }
+.ss-enrollment .school-card { box-shadow:var(--lift); border:1px solid var(--line); border-radius:20px }
+.ss-auth-password button,.ss-auth-help,.ss-auth-footer,.ss-auth-label-row a,.ss-auth-join { font-size:13px }
+.ss-recovery-form-wrap h2,.ss-auth h2 { font:600 clamp(33px,3vw,46px)/1.15 var(--serif); letter-spacing:-.045em }
+.ss-auth :is(.ss-auth-description,.ss-auth-form label),.ss-recovery-description,.ss-recovery-form label { font-size:14px }
+.ss-auth-error,.ss-recovery-error,.school-message.error { color:var(--danger); background:var(--danger-bg); border-color:transparent }
+.ss-recovery-message,.school-message { color:var(--ok); background:var(--ok-bg); border-color:transparent }
+@media(max-width:700px) {
+  .ss-auth-story,.ss-recovery-story { padding:18px 22px }
+  .ss-auth-form-wrap,.ss-recovery-form-wrap { padding:32px 0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto }
+  *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important }
+}
+.profile-page,.profile-loading {
+  --profile-primary:var(--action); --profile-secondary:#502e96; --profile-primary-dark:var(--hover);
+  --profile-accent:#ffa963; --profile-primary-light:var(--brand);
+  --profile-bg-primary:var(--paper); --profile-bg-secondary:var(--canvas); --profile-bg-tertiary:var(--wash);
+  --profile-bg-quaternary:var(--tint); --profile-border:var(--line); --profile-border-light:var(--line);
+  --profile-border-focus:var(--brand); --profile-text-primary:var(--ink); --profile-text-secondary:var(--soft);
+  --profile-text-muted:var(--soft); --profile-text-light:var(--soft);
+  --profile-success-bg:var(--ok-bg); --profile-success:var(--ok); --profile-error-bg:var(--danger-bg);
+  --profile-error:var(--danger); --profile-danger-bg:var(--danger-bg); --profile-warning-bg:var(--gold-bg);
+  color:var(--ink); font-family:var(--ui)
+}
+.profile-page .profile-header { background:#251e38 }
+.profile-page .profile-header h1 { font-family:var(--serif); font-weight:550 }
+.app .global-alert { border:1px solid var(--line); border-radius:14px; box-shadow:var(--lift) }
+.app .global-alert.global-success { background:var(--ok-bg); color:var(--ok) }
+.app .global-alert.global-error { background:var(--danger-bg); color:var(--danger) }
+.app .global-alert :is(.alert-content,.alert-close) { color:inherit }
+.ss-site :focus-visible,.ss-auth :focus-visible,.ss-recovery :focus-visible,.ss-enrollment :focus-visible { outline:3px solid var(--brand); outline-offset:3px }
+@media(max-width:800px) {
+  .school-portal :is(input,textarea,select),.ss-site input,.ss-auth input,.ss-enrollment .school-form input { font-size:16px }
+}
+.profile-page .profile-avatar-placeholder { color:#302249 }
+.profile-page .stat-value { color:var(--brand) }
+.profile-page .refresh-stats-btn { display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:44px; color:white; border-radius:12px; padding:8px 12px; background:#ffffff15; font-size:14px }
+.profile-page .refresh-stats-btn:hover { background:#ffffff25 }
+.profile-page .back-btn { background:#403752 }
+.profile-page .back-btn:hover { background:#524767 }
+.ss-site .ss-logo { transition:none }
