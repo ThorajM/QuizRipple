@@ -138,7 +138,7 @@ router.patch('/papers/:id', staff, async (req, res) => {
   revision(req.body, previous);
   const data = await paperData(req, previous);
   const record = await ExamPaper.findOneAndUpdate({ _id: previous._id, schoolId: previous.schoolId, __v: previous.__v, status: 'draft' },
-    { $set: data, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { $set: data, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Examination draft changed. Reload before editing');
   await audit(req, 'edit', 'exam-paper', record, previous.toObject());
   res.json({ success: true, record });
@@ -156,7 +156,7 @@ router.post('/papers/:id/publish', staff, async (req, res) => {
   } };
   await paperData(validation);
   const record = await ExamPaper.findOneAndUpdate({ _id: previous._id, schoolId: previous.schoolId, __v: previous.__v, status: 'draft' },
-    { $set: { status: 'published', publishedAt: new Date() }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { $set: { status: 'published', publishedAt: new Date() }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Examination changed before publication');
   await audit(req, 'publish', 'exam-paper', record, previous.toObject());
   res.json({ success: true, record });
@@ -167,7 +167,7 @@ router.post('/papers/:id/archive', staff, async (req, res) => {
   revision(req.body, previous);
   if (previous.status === 'archived' || (previous.status !== 'draft' && previous.endAt > new Date())) fail(409, 'Only drafts or ended examinations can be archived');
   const record = await ExamPaper.findOneAndUpdate({ _id: previous._id, schoolId: previous.schoolId, __v: previous.__v, status: previous.status },
-    { $set: { status: 'archived' }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { $set: { status: 'archived' }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Examination changed before archival');
   await audit(req, 'archive', 'exam-paper', record, previous.toObject());
   res.json({ success: true, record });
@@ -189,7 +189,7 @@ router.post('/papers/:id/start', student, async (req, res) => {
       snapshot: { title: paper.title, studentName: text(req.currentUser.name, 'Student name', 160), studentEmail: req.currentUser.email,
         className: text(grade.name, 'Class name', 240), sectionName: text(enrollment.section.name, 'Section name', 240),
         subjectId: subject._id, subjectName: text(subject.name, 'Subject name', 160), maximumMarks: paper.maximumMarks, passingMarks: paper.passingMarks } };
-    try { sitting = await ExamSitting.findOneAndUpdate(filter, { $setOnInsert: data }, { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }); }
+    try { sitting = await ExamSitting.findOneAndUpdate(filter, { $setOnInsert: data }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true }); }
     catch (error) {
       if (error.code !== 11000) throw error;
       sitting = await ExamSitting.findOne(filter);
@@ -212,7 +212,7 @@ router.patch('/papers/:id/answers', student, async (req, res) => {
   if (req.body.revision < sitting.__v && JSON.stringify(data) === JSON.stringify(saved)) return res.json({ success: true, attempt: visibleSitting(sitting), serverTime: new Date() });
   revision(req.body, sitting);
   const record = await ExamSitting.findOneAndUpdate({ _id: sitting._id, schoolId: sitting.schoolId, __v: sitting.__v, status: 'in-progress',
-    $expr: { $gt: ['$expiresAt', '$$NOW'] } }, { $set: { ...data, savedAt: new Date() }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    $expr: { $gt: ['$expiresAt', '$$NOW'] } }, { $set: { ...data, savedAt: new Date() }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Saved answers changed or time expired. Reload the server-confirmed draft');
   res.json({ success: true, attempt: visibleSitting(record), serverTime: new Date() });
 });
@@ -254,7 +254,7 @@ router.post('/papers/:id/attempts/:attemptId/grade', staff, async (req, res) => 
   const record = await ExamSitting.findOneAndUpdate({ _id: previous._id, schoolId: paper.schoolId, __v: previous.__v,
     status: { $in: ['submitted', 'evaluated'] }, resultPublishedAt: null },
   { $set: { answers, scoreDetails, autoMarks, obtainedMarks, percentage, passed, grade, status: 'evaluated',
-    evaluatedBy: req.currentUser._id, evaluatedAt: new Date() }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    evaluatedBy: req.currentUser._id, evaluatedAt: new Date() }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Evaluation changed before saving');
   await audit(req, 'grade', 'exam-sitting', record, previous.toObject());
   res.json({ success: true, record });
@@ -266,7 +266,7 @@ router.post('/papers/:id/attempts/:attemptId/publish', staff, async (req, res) =
   if (paper.endAt > new Date() || previous.status !== 'evaluated' || previous.resultPublishedAt) fail(409, 'Publish a fully evaluated result only after the examination window ends');
   const record = await ExamSitting.findOneAndUpdate({ _id: previous._id, schoolId: paper.schoolId, __v: previous.__v,
     status: 'evaluated', resultPublishedAt: null },
-  { $set: { resultPublishedAt: new Date(), resultPublishedBy: req.currentUser._id }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+  { $set: { resultPublishedAt: new Date(), resultPublishedBy: req.currentUser._id }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Result changed before publication');
   await audit(req, 'publish-result', 'exam-sitting', record, previous.toObject());
   res.json({ success: true, record });

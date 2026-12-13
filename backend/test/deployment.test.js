@@ -51,7 +51,11 @@ test('production service honors the platform port, database health, frontend COR
     const health = await response.json();
     assert.equal(health.mongodb, 'Connected');
     assert.equal(health.environment, 'production');
-    assert.ok(health.cors_origins.includes('https://school.example.invalid'));
+    assert.equal(health.cors_origins, undefined);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('x-powered-by'), null);
+    const local = await fetch(base + '/api/health', { headers: { Origin: 'http://localhost:3000' } });
+    assert.equal(local.status, 403);
     const preflight = await fetch(`${base}/api/school/me`, {
       method: 'OPTIONS',
       headers: { Origin: 'https://school.example.invalid', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' }

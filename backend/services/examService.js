@@ -18,7 +18,7 @@ async function finalizeSitting(source, paper, manual = false) {
       status: evaluated.evaluated ? 'evaluated' : 'submitted',
       submittedAt: expired ? sitting.expiresAt : now, finalizedAt: now, submitReason: expired ? 'time-expired' : 'manual',
       evaluatedAt: evaluated.evaluated ? now : null
-    }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
     if (record) return record;
     const current = await ExamSitting.findOne({ _id: sitting._id, schoolId: sitting.schoolId, paperId: paper._id });
     if (!current) fail(404, 'Examination attempt no longer exists');

@@ -22,6 +22,8 @@ import './workspaces/SchoolPortal.css';
 import './workspaces/SchoolEnrollment.css';
 import './workspaces/WorkspaceTheme.css';
 import './styles/Appearance.css';
+import './styles/SchoolIdentity.css';
+import './styles/Crystal.css';
 
 const Profile = React.lazy(() => import('./features/account/Profile'));
 const SchoolPortal = React.lazy(() => import('./workspaces/SchoolPortal'));
@@ -314,13 +316,8 @@ export default function App() {
             <Route path="/signin" element={<PublicRoute><SignIn onSuccess={handleAuthSuccess} /></PublicRoute>} />
             <Route path="/signup" element={<PublicRoute><Navigate to="/school" replace /></PublicRoute>} />
             <Route path="/forgot-password" element={<PublicRoute><ForgotPassword onError={handleAuthError} /></PublicRoute>} />
-            <Route path="/reset-password/:token" element={
-              <PublicRoute>
-                <ResetPassword
-                  onSuccess={() => handleGlobalSuccess('Password reset successful! You can now sign in with your new password.')}
-                  onError={handleAuthError}
-                />
-              </PublicRoute>
+            <Route path="/reset-password/:token?" element={
+              <ResetPassword onError={handleAuthError} />
             } />
             <Route path="/verify-email" element={<EmailVerification />} />
             <Route path="/verify-email/:token" element={<EmailVerification />} />

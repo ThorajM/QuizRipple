@@ -7,7 +7,10 @@ import './SignIn.css';
 import './RecoveryAuth.css';
 
 export default function ResetPassword({ onBack, onSuccess, onError }) {
-  const { token } = useParams();
+  const { token: legacyToken } = useParams();
+  // Private setup links keep the token out of the hosting provider's URL logs.
+  const token = legacyToken || window.location.hash.slice(1);
+  const [destination, setDestination] = useState('/signin');
   const navigate = useNavigate();
   const [form, setForm] = useState({ password: '', confirm: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -28,9 +31,9 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
 
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => navigate('/signin', { replace: true }), 3000);
+    const timer = setTimeout(() => navigate(destination, { replace: true }), 3000);
     return () => clearTimeout(timer);
-  }, [message, navigate]);
+  }, [destination, message, navigate]);
 
   const submit = async event => {
     event.preventDefault();
@@ -50,13 +53,14 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
     }
     setBusy(true);
     try {
-      const response = await fetch(`${API}/api/auth/reset-password/${token}`, {
+      const response = await fetch(`${API}/api/auth/reset-password${legacyToken ? '/' + token : ''}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ newPassword: form.password })
+        body: JSON.stringify({ newPassword: form.password, ...(!legacyToken && { token }) })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Unable to reset your password.');
+      if (data.verificationRequired) setDestination('/verify-email');
       setMessage(data.message || 'Password reset successful.');
       setForm({ password: '', confirm: '' });
       onSuccess?.(data);
@@ -106,7 +110,7 @@ export default function ResetPassword({ onBack, onSuccess, onError }) {
               <input id="confirm-password" name="confirm" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" minLength={6} maxLength={72} required value={form.confirm} disabled={busy} onChange={event => { setForm({ ...form, confirm: event.target.value }); setError(''); }} />
               <button type="button" aria-label={showConfirm ? 'Hide confirmed password' : 'Show confirmed password'} onClick={() => setShowConfirm(value => !value)}>{showConfirm ? 'Hide' : 'Show'}</button>
             </div>
-            <button type="submit" className="ss-button ss-button-dark" disabled={busy || !validToken}>
+            <button type="submit" className="ss-button ss-button-dark" disabled={busy || !validToken || Boolean(message)}>
               {busy ? 'Resetting password...' : 'Reset Password'}<span aria-hidden="true">↗</span>
             </button>
           </form>

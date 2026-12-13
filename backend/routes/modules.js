@@ -60,7 +60,7 @@ const createCrudRecord = (Model, singular) => {
     const record = await Model.findOneAndUpdate(
       { _id: req.params.id, schoolId: req.currentUser.schoolId },
       { $set: data },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!record) return res.status(404).json({ success: false, message: 'Record not found' });
     res.json({ success: true, [singular]: record });
@@ -85,7 +85,7 @@ router.post('/parent-links', requireRoles('admin'), async (req, res) => {
   const link = await ParentStudent.findOneAndUpdate(
     { schoolId: req.currentUser.schoolId, parentId, studentId },
     { relationship, verified: true },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   res.status(201).json({ success: true, link });
 });
@@ -98,6 +98,7 @@ router.get('/parent-children', requireRoles('parent'), async (req, res) => {
   }).populate('studentId', 'name email className avatar').lean();
   res.json({
     success: true,
+    school: { name: req.currentSchool.name, palette: req.currentSchool.palette, monogram: req.currentSchool.monogram, timeZone: req.currentSchool.timeZone },
     children: links.map(link => link.studentId).filter(Boolean)
   });
 });

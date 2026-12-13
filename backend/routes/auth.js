@@ -6,7 +6,20 @@ const School = require('../models/School');
 const auth = require('../middleware/auth');
 const RevokedToken = require('../models/RevokedToken');
 
+const { rateLimit } = require('express-rate-limit');
+const crypto = require('node:crypto');
+
 const router = express.Router();
+const unavailableHash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 12);
+const signInLimit = rateLimit({
+  windowMs: 15 * 60000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  // Apply the same budget behind a proxy, across clients and for unknown addresses.
+  keyGenerator: req => crypto.createHash('sha256').update(
+    typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  ).digest('hex'),
+  message: { success: false, message: 'Too many sign-in attempts. Wait 15 minutes or reset your password.' }
+});
 router.use(require('./verification'));
 router.use(require('./recovery'));
 
@@ -20,7 +33,7 @@ router.get('/otp-status', (req, res) => {
   res.status(410).json({ success: false, message: 'Standalone OTP registration is retired.' });
 });
 
-router.post('/signin', async (req, res) => {
+router.post('/signin', signInLimit, async (req, res) => {
   const { email, password } = req.body || {};
   if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password ||
       email.length > 254 || Buffer.byteLength(password) > 4096) {
@@ -28,7 +41,10 @@ router.post('/signin', async (req, res) => {
   }
   try {
     const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    const valid = await bcrypt.compare(password, user?.password || unavailableHash);
+    if (!valid || !user) {
+      return res.status(401).json({ success: false, message: 'Check your email and password and try again.' });
+    }
     if (user.isActive === false) {
       return res.status(403).json({ success: false, message: 'Account is deactivated. Contact your school administrator.' });
     }
@@ -37,9 +53,6 @@ router.post('/signin', async (req, res) => {
       if (!school || school.status !== 'active') {
         return res.status(403).json({ success: false, message: 'This school is inactive or suspended' });
       }
-    }
-    if (!await bcrypt.compare(password, user.password)) {
-      return res.status(400).json({ success: false, message: 'Invalid credentials' });
     }
     if (user.emailVerificationRequired && !user.emailVerifiedAt) {
       return res.status(403).json({ success: false, code: 'EMAIL_VERIFICATION_REQUIRED', message: 'Verify your email address before signing in. Use Verify email on this page to request a new link.' });

@@ -133,6 +133,38 @@ test('real database school workflow and access boundaries', { skip: !process.env
   const day = new Date().toISOString().slice(0, 10);
   const dateAgo = days => new Date(Date.parse(day) - days * 86400000).toISOString().slice(0, 10);
   const query = values => new URLSearchParams(values).toString();
+  await t.test('only administrators can brand their school or manage calendar entries', async () => {
+    const style = { palette: 'forest', monogram: 'SS' };
+    await call('/school/profile', teacher.token, style, 403, 'PATCH');
+    await call('/school/profile', first.token, { palette: 'invalid' }, 400, 'PATCH');
+    await call('/school/profile', first.token, style, 200, 'PATCH');
+    assert.equal((await call('/school/me', student.token)).school.palette, 'forest');
+    assert.equal((await call('/school/me', outsider.token)).school.palette, 'plum');
+    const event = { date: dateAgo(-1), title: 'Founders day', kind: 'Event' };
+    const calendar = '/school/calendar?month=' + event.date.slice(0,7);
+    await call('/school/calendar', teacher.token, event, 403);
+    await call('/school/calendar', first.token, { ...event, date: '2026-02-29' }, 400);
+    const { id } = await call('/school/calendar', first.token, event, 201);
+    const url = '/school/calendar/' + id;
+    assert.equal((await call(calendar, parentToken)).events[0].title, event.title);
+    assert.equal((await call(calendar, outsider.token)).events.length, 0);
+    assert.equal((await call('/school/overview', student.token)).upcoming[0]._id, id);
+    await call(url, second.token, { ...event, revision: 0 }, 404, 'PUT');
+    await call(url, first.token, { ...event, revision: 0, kind: 'Holiday' }, 200, 'PUT');
+    await call(url, first.token, { revision: 0 }, 409, 'DELETE');
+    await call(url, first.token, { revision: 1 }, 200, 'DELETE');
+    assert.deepEqual((await call(calendar, student.token)).events, []);
+  });
+  const reportPath = '/school/report-card?' + query({ from: dateAgo(4), to: dateAgo(-1), studentId: student.user.id });
+  await t.test('reports require a verified child, ownership or full reporting permissions', async () => {
+    await call(reportPath, parentToken, undefined, 404);
+    await call(reportPath, otherClass.token, undefined, 403);
+    await call(reportPath, second.token, undefined, 404);
+    await call(reportPath, teacher.token, undefined, 403);
+    await call('/school/report-card/students', student.token, undefined, 403);
+    await call('/school/report-card?from=2026-03-01&to=2026-02-01', student.token, undefined, 400);
+    assert.equal((await call(reportPath, first.token)).student._id, student.user.id);
+  });
   await t.test('private membership codes and restricted module records stay private', async () => {
     const me = await call('/school/me', student.token);
     assert.equal(me.school.teacherJoinCode, undefined);
@@ -635,8 +667,8 @@ test('real database school workflow and access boundaries', { skip: !process.env
       fresh.use('/api/auth', require(modulePath));
       restarted = fresh.listen(0, '127.0.0.1');
       await new Promise(resolve => restarted.once('listening', resolve));
-      const request = fetch(`http://127.0.0.1:${restarted.address().port}/api/auth/reset-password/${token}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newPassword: 'ChangedPassword123!' })
+      const request = fetch(`http://127.0.0.1:${restarted.address().port}/api/auth/reset-password`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, newPassword: 'ChangedPassword123!' })
       });
       const concurrent = fetch(`http://127.0.0.1:${server.address().port}/api/auth/reset-password/${token}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newPassword: 'ChangedPassword123!' })
@@ -645,7 +677,9 @@ test('real database school workflow and access boundaries', { skip: !process.env
       await call(`/auth/reset-password/${token}`, null, { newPassword: 'ReplayPassword123!' }, 400);
       await call('/school/me', session.token, undefined, 401);
       await call('/auth/verify-token', otherSession.token, undefined, 401);
-      await call('/auth/signin', null, { email, password }, 400);
+      const rejected = await call('/auth/signin', null, { email, password }, 401);
+      const missing = await call('/auth/signin', null, { email: prefix + '-absent@example.invalid', password }, 401);
+      assert.deepEqual(rejected, missing);
       const changed = await call('/auth/signin', null, { email, password: 'ChangedPassword123!' });
       assert.ok((await call('/school/me', changed.token)).user);
       assert.equal((await User.findById(session.user.id).select('+passwordResetHash').lean()).passwordResetHash, undefined);
@@ -1473,6 +1507,7 @@ test('real database school workflow and access boundaries', { skip: !process.env
       .map(question => ({ questionId: question.id, marks: question.marks, feedback: 'Teacher-reviewed response' }));
     await call(`${path}/grade`, teacher.token, { revision: sitting.revision, grades: [{ ...grades[0], marks: 3 }, grades[1]] }, 400);
     sitting = (await call(`${path}/grade`, teacher.token, { revision: sitting.revision, grades })).record;
+    assert.equal((await call(reportPath, parentToken)).exams.length, 0);
     assert.equal(sitting.obtainedMarks, 10);
     assert.equal(sitting.grade, 'A');
     await call(`${path}/publish`, teacher.token, { revision: sitting.__v }, 409);
@@ -1480,6 +1515,11 @@ test('real database school workflow and access boundaries', { skip: !process.env
     // Advance only this fixture's examination window instead of waiting an hour.
     await ExamPaper.updateOne({ _id: paper._id, schoolId: first.school._id }, { $set: { endAt: new Date(Date.now() - 1000) } });
     sitting = (await call(`${path}/publish`, teacher.token, { revision: sitting.__v })).record;
+    const familyReport = await call(reportPath, parentToken);
+    assert.equal(familyReport.exams[0].obtainedMarks, 10);
+    assert.equal(familyReport.exams[0].answers, undefined);
+    assert.equal(familyReport.exams[0].snapshot.studentEmail, undefined);
+    assert.deepEqual((await call(reportPath, student.token)).exams, familyReport.exams);
     assert.ok(sitting.resultPublishedAt);
     await call(`${path}/grade`, teacher.token, { revision: sitting.__v, grades }, 409);
     const result = await call('/exams/results', student.token);

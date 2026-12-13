@@ -38,7 +38,7 @@ router.post('/verify-email/:token', limiter, async (req, res) => {
   }, {
     $set: { isEmailVerified: true, emailVerifiedAt: new Date() },
     $unset: { emailVerificationHash: '', emailVerificationExpiresAt: '' }
-  }, { new: true, runValidators: true });
+  }, { returnDocument: 'after', runValidators: true });
   if (!user) fail(400, 'Invalid, expired or already used email verification link');
   res.json({ success: true, message: 'Email verified. Sign in with your password. School membership still requires administrator approval.' });
 });

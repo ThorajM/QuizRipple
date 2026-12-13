@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import SchoolCalendar from '../features/calendar/SchoolCalendar';
+import ReportCard from '../features/reports/ReportCard';
+import SchoolIdentity from '../features/account/SchoolIdentity';
 import StaffRoles from '../features/account/StaffRoles';
 import WorkspaceTools from './WorkspaceTools';
 import SchoolDashboard from './SchoolDashboard';
@@ -41,7 +44,7 @@ const navigationFor = user => {
     { section: 'WORKSPACE', items: [
       ['overview', 'Overview', 'overview'],
       ...(admin ? [['people', 'People', 'people'], ['roles', 'Roles & access', 'roles']] : []),
-      ['announcements', 'School notices', 'notices']
+      ['calendar', 'School calendar', 'calendar'], ['announcements', 'School notices', 'notices']
     ] },
     { section: 'ACADEMICS', items: [
       ...(admin || delegated(user, 'academics') ? [['academics', 'Academic setup', 'academics']] : []),
@@ -50,6 +53,8 @@ const navigationFor = user => {
       ...(!student ? [['quizzes', 'Assessments', 'learning']] : []),
       ['assignments', student ? 'My Tests' : 'Assignments', 'assignments'],
       ['examinations', 'Examinations', 'exams'],
+      ...(admin || student || ['attendance','results','examinations'].every(key => delegated(user,key))
+        ? [['reports','Report cards','reports']] : []),
       student ? ['progress', 'Progress', 'progress'] : ['submissions', 'Results', 'progress']
     ] },
     { section: 'SERVICES', items: [
@@ -63,6 +68,8 @@ const navigationFor = user => {
   ];
 };
 const viewDescriptions = {
+  calendar: 'School events and holidays, plus assessment deadlines for your account. Export a month to your calendar app.',
+  reports: 'Choose a reporting period to review attendance, published examinations and assessments.',
   roles: 'Only school administrators can assign roles, manage accounts and assign teachers to classes.',
   people: 'Manage school membership and verified family access.',
   academics: 'Build the foundation for a well-organized school year.',
@@ -102,18 +109,18 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
   const setTab = (next, changes = {}) => {
     setMessage('');
     setPersonQuery('');
-    setView(next, { category: null, panel: null, teacher: null, ...changes });
+    setView(next, { category: null, panel: null, teacher: null, date: null, ...changes });
   };
   useEffect(() => {
     if (document.documentElement.scrollTop) window.scrollTo({ top:0, behavior:'instant' });
   }, [tab]);
   const [overview, setOverview] = useState(null);
-  const refreshNotices = async () => {
+  const refreshOverview = async () => {
     const token = localStorage.getItem('authToken');
     try {
       const data = await request('/api/school/overview', { headers: headers() });
       if (localStorage.getItem('authToken') === token) setOverview(data);
-    } catch { setMessage('The notice board could not refresh. Reload to see the latest notices.'); }
+    } catch { setMessage('Unable to refresh the dashboard. Reload to see recent changes.'); }
   };
   const [people, setPeople] = useState([]);
   const [schoolClasses, setSchoolClasses] = useState([]);
@@ -165,7 +172,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
       setUser(me.user);
       setSchool(me.school);
       if (me.school) setSchoolForm(Object.fromEntries(
-        ['name', 'address', 'board', 'schoolEmail', 'phone', 'principalName', 'website', 'timeZone'].map(key => [key, me.school[key] || (key === 'timeZone' ? 'UTC' : '')])
+        ['name', 'address', 'board', 'schoolEmail', 'phone', 'principalName', 'website', 'timeZone', 'palette', 'monogram'].map(key => [key, me.school[key] || (key === 'timeZone' ? 'UTC' : key === 'palette' ? 'plum' : '')])
       ));
       if (me.school) {
         const staff = ['teacher', 'admin'].includes(me.user.role);
@@ -414,8 +421,8 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
   };
 
   return (
-    <main className="school-portal">
-      <WorkspaceSidebar title="SchoolSphere" subtitle={school.name} onOverview={() => setTab('overview')} onLogout={onLogout}>
+    <main className="school-portal" data-palette={school.palette || 'plum'}>
+      <WorkspaceSidebar title={school.monogram ? school.name : "SchoolSphere"} monogram={school.monogram} subtitle={school.monogram ? "School workspace" : school.name} onOverview={() => setTab('overview')} onLogout={onLogout}>
         {navigation.map(group => <div className="workspace-nav-group" key={group.section}><p>{group.section}</p>
           {group.items.map(([id, label, icon]) => <button key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><WorkspaceIcon name={icon} /><span>{label}</span></button>)}
         </div>)}
@@ -425,6 +432,8 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
         {tab !== 'overview' && <p className="section-note">{tab === 'submissions' && (role === 'admin' || delegated(user, 'results')) ? 'Assessment submissions across the school.' : viewDescriptions[tab]}</p>}
         {invalidView && <p className="school-message error" role="alert">That section is not available for your role. Choose a section from your workspace menu.</p>}
         {message && <div className="school-message error" role="alert">{message}</div>}
+        {tab === 'calendar' && <SchoolCalendar role={role} school={school} assignments={assignments} onAssignments={() => setTab('assignments')} initialDate={params.get('date')} onChange={refreshOverview}/>}
+        {tab === 'reports' && <ReportCard role={role} school={school}/>}
         {tab === 'academics' && (role === 'admin' || delegated(user, 'academics')) && <AcademicsWorkspace delegated={role !== 'admin'} onClassesChange={role === 'admin' ? setSchoolClasses : undefined} />}
         {tab === 'attendance' && <AttendanceWorkspace schoolWide={delegated(user, 'attendance')} role={role} />}
         {tab === 'learning' && <LearningWorkspace role={role} />}
@@ -491,8 +500,9 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
           </>
         )}
 
-        {tab === 'settings' && role === 'admin' && <form className="school-panel school-form" onSubmit={saveProfile}>
+        {tab === 'settings' && role === 'admin' && <form className="school-panel school-form school-settings" onSubmit={saveProfile}>
           <h2>School profile</h2>
+          <SchoolIdentity form={schoolForm} setForm={setSchoolForm}/>
           {Object.entries({ name: 'School name', address: 'Address', board: 'Board / curriculum', schoolEmail: 'School email', phone: 'Phone', principalName: 'Principal name', website: 'Website', timeZone: 'School time zone (for example Asia/Kolkata)' }).map(([key, label]) =>
             <label key={key}>{label}<input required={key === 'name' || key === 'timeZone'} type={key === 'schoolEmail' ? 'email' : 'text'} value={schoolForm[key]} onChange={e => setSchoolForm({ ...schoolForm, [key]: e.target.value })} /></label>)}
           <button className="school-primary" disabled={busy}>Save school profile</button>
@@ -535,7 +545,7 @@ export default function SchoolPortal({ onError, onSuccess, onLogout }) {
 
         {tab === 'progress' && <section className="school-panel"><h2>{role === 'student' ? 'My progress' : 'School progress'}</h2><WorkspaceTable label="Assessment progress"><thead><tr>{role !== 'student' && <th>Student</th>}<th>Quiz</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{progress.map(item => <tr key={item._id}>{role !== 'student' && <td>{item.studentId?.name}</td>}<td>{item.quizId?.title}</td><td>{item.percentage}%</td><td>{item.passed ? 'Passed' : 'Needs review'}</td><td>{new Date(item.submittedAt).toLocaleDateString()}</td></tr>)}</tbody></WorkspaceTable>{!progress.length && <p className="school-empty">Progress will appear after tests are submitted.</p>}</section>}
 
-        {tab === 'announcements' && <NoticesWorkspace onChange={refreshNotices} openManager={params.get('panel') === 'manage'} schoolWide={delegated(user, 'notices')} role={user.role} />}
+        {tab === 'announcements' && <NoticesWorkspace onChange={refreshOverview} openManager={params.get('panel') === 'manage'} schoolWide={delegated(user, 'notices')} role={user.role} />}
       </section>
 
       {activeAssignment && <AssessmentAttempt key={activeAssignment._id} assignment={activeAssignment} onClose={() => { setTab('assignments', { attempt: null }); loadSchool(); }}

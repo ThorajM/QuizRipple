@@ -1,0 +1,37 @@
+.report-filters { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px }
+.report-filters label { flex:1 1 155px; min-width:0 }
+.report-filters label select,.report-filters label input { min-width:0; max-width:100%; width:100% }
+.report-filters>div,.report-filters button { display:flex; gap:8px; align-items:center }
+.report-filters button { min-height:44px }
+.report-sheet { max-width:980px; padding:clamp(18px,4vw,58px); background:var(--paper); box-shadow:var(--lift); border:1px solid var(--line); border-top:6px solid var(--action); margin:24px auto; overflow-wrap:anywhere }
+.report-sheet header,.report-name { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:10px }
+.report-sheet>header { border-bottom:1px solid var(--ink); padding-bottom:20px }
+.report-sheet header p { font-weight:650; color:var(--brand) }
+.report-sheet>header h2 { font:520 clamp(26px,3vw,42px)/1.18 var(--serif); margin:8px 0 }
+.report-name { padding-block:22px }
+.report-name strong { font-size:18px }
+.report-sheet dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(87px,1fr)); gap:12px; border-block:1px solid var(--line); padding:15px 0; margin-top:10px }
+.report-sheet dd { font-size:22px; font-weight:600 }
+.report-sheet :is(dt,span,footer,.marks-block p) { color:var(--soft); font-size:13px }
+.report-sheet .marks-block { margin-top:26px }
+.marks-block header { margin-bottom:12px; break-after:avoid }
+.marks-block header strong { color:var(--brand) }
+.marks-block table { border-collapse:collapse; width:100%; table-layout:fixed; text-align:left; font-size:13px; font-variant-numeric:tabular-nums }
+.marks-block th,.marks-block td { padding:10px; border-bottom:1px solid var(--line) }
+.marks-block th { background:var(--wash) }
+.marks-block tr { break-inside:avoid }
+.marks-block tr>:first-child { width:40% }
+.marks-block td span { display:block }
+.report-sheet footer { margin-top:35px; border-top:1px solid var(--line); padding-top:15px }
+@media screen and (max-width:950px) {
+  .marks-block :is(table,tbody,tr,td) { display:block; width:100% }
+  .marks-block thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .marks-block tr>:first-child { width:auto; padding:10px 0; background:var(--wash) }
+  .marks-block td[data-label] { display:flex; justify-content:space-between; gap:8px }
+  .marks-block td[data-label]::before { content:attr(data-label); color:var(--soft) }
+}
+@media print {
+  .school-portal:has(.report-sheet) { display:block; background:white; color:#191724; --paper:white; --ink:#191724; --brand:#241d38; --soft:#413b50; --line:#ccc; --wash:#f5f5f5 }
+  .school-portal:has(.report-sheet) .school-sidebar,.school-content:has(.report-sheet)>:not(.report-workspace),.report-filters { display:none!important }
+  .school-content:has(.report-sheet),.report-sheet { padding:0; margin:0; border:none; box-shadow:none; max-width:none }
+}

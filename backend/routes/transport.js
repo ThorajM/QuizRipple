@@ -120,7 +120,7 @@ router.patch('/vehicles/:id', requireRoles('admin'), async (req, res) => {
   const record = await Vehicle.findOneAndUpdate({ _id: previous._id, schoolId, __v: version }, {
     $set: { ...data, schemaVersion: 2, ...(raw.schemaVersion !== 2 ? { allocations: [], hasAllocationHistory: false } : {}) },
     $inc: { __v: 1 }
-  }, { new: true, runValidators: true });
+  }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Vehicle changed. Refresh transport before saving');
   await audit(req, 'update', record, previous.toObject());
   res.json({ success: true, record: publicVehicle(record.toObject()) });
@@ -153,7 +153,7 @@ router.post('/vehicles/:id/allocations', requireRoles('admin'), async (req, res)
     _id: previous._id, schoolId, __v: version, schemaVersion: 2, status: 'active', 'allocations.studentId': { $ne: student._id },
     $expr: { $lt: [{ $size: '$allocations' }, '$capacity'] }
   }, { $push: { allocations: { studentId: student._id, ...data, allocatedAt: new Date() } },
-    $set: { hasAllocationHistory: true }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    $set: { hasAllocationHistory: true }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Vehicle changed, is full or already carries this student. Refresh the roster');
   await audit(req, 'allocate', record, previous.toObject());
   res.status(201).json({ success: true, record: publicVehicle(record.toObject()) });
@@ -168,7 +168,7 @@ router.patch('/vehicles/:id/allocations/:studentId', requireRoles('admin'), asyn
   const data = allocationData(req.body, previous);
   const record = await Vehicle.findOneAndUpdate({
     _id: previous._id, schoolId, __v: version, schemaVersion: 2, status: 'active', 'allocations.studentId': student._id
-  }, { $set: Object.fromEntries(Object.entries(data).map(([key, value]) => [`allocations.$.${key}`, value])), $inc: { __v: 1 } }, { new: true, runValidators: true });
+  }, { $set: Object.fromEntries(Object.entries(data).map(([key, value]) => [`allocations.$.${key}`, value])), $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Vehicle or allocation changed. Refresh the roster before editing');
   await audit(req, 'edit-allocation', record, previous.toObject());
   res.json({ success: true, record: publicVehicle(record.toObject()) });
@@ -181,7 +181,7 @@ router.delete('/vehicles/:id/allocations/:studentId', requireRoles('admin'), asy
   if (!mongoose.isObjectIdOrHexString(req.params.studentId)) fail(400, 'Choose a valid student ID');
   const record = await Vehicle.findOneAndUpdate({
     _id: previous._id, schoolId, __v: version, schemaVersion: 2, 'allocations.studentId': req.params.studentId
-  }, { $pull: { allocations: { studentId: req.params.studentId } }, $inc: { __v: 1 } }, { new: true });
+  }, { $pull: { allocations: { studentId: req.params.studentId } }, $inc: { __v: 1 } }, { returnDocument: 'after' });
   if (!record) fail(409, 'Allocation changed or no longer exists. Refresh the roster');
   await audit(req, 'remove-allocation', record, previous.toObject());
   res.json({ success: true, record: publicVehicle(record.toObject()) });

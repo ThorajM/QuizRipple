@@ -79,7 +79,7 @@ router.post('/:id/archive', requireRoles('admin', 'teacher'), async (req, res) =
   const record = await Announcement.findOneAndUpdate({
     _id: notice._id, schoolId: user.schoolId, archivedAt: null,
     __v: notice.__v === undefined ? { $exists: false } : notice.__v
-  }, { $set: { archivedAt: new Date(), archivedBy: user._id }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+  }, { $set: { archivedAt: new Date(), archivedBy: user._id }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Notice changed; refresh its history');
   res.json({ success: true, record });
 });

@@ -1,7 +1,8 @@
 import React from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, Megaphone } from 'lucide-react';
 import { WorkspaceIcon } from './WorkspaceSidebar';
-import SchoolArt from '../shared/SchoolArt';
+import CampusScene from '../shared/CampusScene';
+import { dateLabel, dueDates, orderEvents } from '../features/calendar/calendar';
 
 export default function SchoolDashboard({ user, school, overview, people, schoolClasses, assignments, progress, setTab }) {
   const admin = user.role === 'admin';
@@ -9,7 +10,10 @@ export default function SchoolDashboard({ user, school, overview, people, school
   const date = new Intl.DateTimeFormat('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:school.timeZone || 'UTC' }).format(new Date());
   const inactive = people.filter(person => person.isActive === false).length;
   const delegated = people.filter(person => person.isActive !== false && person.staffAccess?.permissions.length).length;
-  const pending = assignments.filter(item => !item.submitted && Date.parse(item.dueAt) > Date.now());
+  const pending = assignments.filter(item => !item.submitted && Date.parse(item.dueAt) > Date.now() &&
+    (!item.attemptExpiresAt || Date.parse(item.attemptExpiresAt) > Date.now()));
+  const upcoming = [...(overview.upcoming || []), ...dueDates(student ? pending : assignments, school.timeZone)
+    .filter(item => Date.parse(item.dueAt) > Date.now())].sort(orderEvents).slice(0,3);
   const stats = admin ? [
     ['Students',overview.counts.students,'student','people','student'], ['Teachers',overview.counts.teachers,'people','people','teacher'],
     ['Classes',schoolClasses.length,'academics','academics'], ['Assessments',overview.counts.quizzes,'learning','quizzes']
@@ -37,7 +41,7 @@ export default function SchoolDashboard({ user, school, overview, people, school
     <section className="day-banner">
       <div><p><CalendarDays size={16}/>{date}</p><h2>Welcome back, {user.name.split(' ')[0]}!</h2>
       <span>{school.name} <b>·</b> {user.staffAccess?.title || (admin ? 'School administrator' : student ? user.className || 'Student' : 'Teacher')}</span></div>
-      <SchoolArt/>
+      <CampusScene timeZone={school.timeZone || 'UTC'}/>
     </section>
     <section className="day-stats" aria-label="School totals">{stats.map(([label,count,icon,id,filter]) =>
       <button key={label} onClick={() => setTab(id,{ category:filter })}><span className="day-symbol"><WorkspaceIcon name={icon}/></span><span>{label}<strong>{count}</strong></span><ChevronRight size={16}/></button>)}</section>
@@ -54,7 +58,20 @@ export default function SchoolDashboard({ user, school, overview, people, school
           <span className="day-symbol"><WorkspaceIcon name={icon}/></span><span><strong>{title}</strong><small>{hint}</small></span><ChevronRight size={17}/>
         </button>)}
       </section>
-      <section className="school-panel"><header><h2>Notice board</h2><button onClick={() => setTab('announcements')}>View all <ArrowRight size={15}/></button></header>
+      <section className="school-panel school-agenda">
+        <header><h2>School calendar</h2><button onClick={() => setTab('calendar')}>Open calendar <ArrowRight size={15}/></button></header>
+        {upcoming.length ? upcoming.map(event =>
+          <button className="agenda-item" key={event._id} onClick={() => setTab('calendar',{ date:event.date })}>
+            <time dateTime={event.date}>{dateLabel(event.date,{ month:'short' })}<strong>{event.date.slice(-2)}</strong></time>
+            <span><strong>{event.title}</strong><small>{event.dueAt ? event.details : event.kind}{event.location && ' · ' + event.location}</small></span>
+            <ChevronRight size={16}/>
+          </button>) : <div className="day-empty">
+            <CalendarDays/><h3>No upcoming school events</h3>
+            <p>{admin ? 'Share a meeting, holiday or deadline with every family.' : 'School events and holidays will appear here.'}</p>
+            <button onClick={() => setTab(admin ? 'calendar' : 'timetable')}>{admin ? 'Manage calendar' : 'View my timetable'}</button>
+          </div>}
+      </section>
+      <section className="school-panel day-notices"><header><h2>Notice board</h2><button onClick={() => setTab('announcements')}>View all <ArrowRight size={15}/></button></header>
         {overview.announcements?.length ? overview.announcements.slice(0,3).map(item => <article key={item._id}>
           <small>{new Date(item.createdAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · {item.audience === 'all' ? 'Whole school' : item.audience}</small>
           <h3>{item.title}</h3><p>{item.message}</p></article>) : <div className="day-empty"><Megaphone/><h3>No current notices</h3>

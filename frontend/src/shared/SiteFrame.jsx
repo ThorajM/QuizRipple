@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Menu, X, Moon, Sun } from 'lucide-react';
 import { toggleAppearance } from './appearance';
 
-export function SchoolMark() {
-  return <svg viewBox="0 0 44 44" aria-hidden="true">
-    <rect width="44" height="44" rx="14" fill="#6843cd"/>
-    <path fill="#ffcf72" d="M22 4c0 6 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-3 9-9"/>
-    <path fill="#fff" d="M7 16q9 0 14 7v14q-5-6-14-6zm30 0q-9 0-14 7v14q5-6 14-6z"/>
+export function SchoolMark({ monogram }) {
+  return <svg viewBox="0 0 48 52" aria-hidden="true">
+    <path fill="var(--action)" d="M2 6Q24 -4 46 6V26Q46 42 24 51Q2 42 2 26Z"/>
+    <path fill="none" stroke="#fff" opacity=".5" d="M5 8Q24 0 43 8V26Q43 40 24 48Q5 40 5 26Z"/>
+    <path fill="#ffda87" d="M24 6Q25 13 32 14Q25 15 24 22Q23 15 16 14Q23 13 24 6"/>
+    {monogram ? <text x="24" y="34" fontFamily="Georgia,serif" fontWeight="bold" fontSize={monogram.length>3 ? 9 : 12} fill="white" textAnchor="middle">{monogram}</text> :
+      <path fill="#fff" d="M10 19q7 0 13 5v14q-6-5-13-5zm28 0q-7 0-13 5v14q6-5 13-5z"/>}
   </svg>;
 }
 

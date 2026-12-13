@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import SchoolIllustration from '../../shared/SchoolArt';
+import SchoolIllustration from '../../shared/CampusGlobe';
 import { AppearanceButton, SchoolMark } from '../../shared/SiteFrame';
 import { API } from '../../shared/schoolApi';
 import './SignIn.css';
@@ -15,12 +15,20 @@ export default function SignIn({ onSuccess }) {
     event.preventDefault();
     setError('');
     setBusy(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 65000);
     try {
       const response = await fetch(`${API}/api/auth/signin`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.email.trim().toLowerCase(), password: form.password })
       });
-      const data = await response.json();
+      if (response.status >= 502) throw new Error('The school service is temporarily unavailable. Wait a minute and try again.');
+      const data = await response.json().catch(() => {
+        throw new Error('The sign-in service returned an unexpected response. Ask your administrator to check the API address.');
+      });
+      if (response.status === 401 || response.status === 404 || data.message === 'Invalid credentials') {
+        throw new Error('Check your email and password. If you joined a local demo, ask your school administrator to add you to this site.');
+      }
       if (!response.ok) throw new Error(data.message || 'Unable to sign in. Please try again.');
       if (typeof data.token !== 'string' || !data.token || !data.user?.id || !data.user?.role) {
         throw new Error('The server did not return a complete session. Please try again.');
@@ -30,8 +38,9 @@ export default function SignIn({ onSuccess }) {
       onSuccess?.(data);
       navigate(data.user.role === 'parent' ? '/parent' : data.user.role === 'superadmin' ? '/platform' : '/school', { replace: true });
     } catch (failure) {
-      setError(failure instanceof TypeError ? 'We could not reach your school. Check your connection and try again.' : failure.message);
-    } finally { setBusy(false); }
+      setError(failure.name === 'AbortError' ? 'The school service took too long to respond. Please try again.' :
+        failure instanceof TypeError ? 'We could not reach your school. Check your connection and try again.' : failure.message);
+    } finally { clearTimeout(timer); setBusy(false); }
   };
   return <main className="ss-auth">
     <section className="ss-auth-story">

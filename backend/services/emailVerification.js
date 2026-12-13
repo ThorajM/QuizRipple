@@ -13,7 +13,10 @@ const verificationRequired = () => {
 const tokenHash = token => crypto.createHash('sha256').update(token).digest('hex');
 const applicationOrigin = () => {
   let origin;
-  try { origin = new URL(process.env.CLIENT_ORIGIN || 'http://localhost:3000'); }
+  // The original Render service predates the CLIENT_ORIGIN setting.
+  const fallback = process.env.RENDER_EXTERNAL_HOSTNAME === 'quizripple.onrender.com'
+    ? 'https://quiz-ripple.vercel.app' : 'http://localhost:3000';
+  try { origin = new URL(process.env.CLIENT_ORIGIN || fallback); }
   catch { fail(503, 'The application email URL is not configured correctly'); }
   if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password ||
       (process.env.NODE_ENV === 'production' && origin.protocol !== 'https:')) {
@@ -30,7 +33,7 @@ async function sendVerification(user) {
     _id: user._id, email: user.email, emailVerifiedAt: null,
     $or: [{ emailVerificationRequestedAt: null }, { emailVerificationRequestedAt: { $lte: new Date(now.getTime() - 60000) } }]
   }, { $set: { emailVerificationHash: hash, emailVerificationExpiresAt: new Date(now.getTime() + 86400000), emailVerificationRequestedAt: now } },
-  { new: true, runValidators: true });
+  { returnDocument: 'after', runValidators: true });
   if (!reserved) return;
   try {
     const link = new URL(`/verify-email/${token}`, applicationOrigin()).href;

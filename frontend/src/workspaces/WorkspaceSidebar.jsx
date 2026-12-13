@@ -9,14 +9,14 @@ import { LayoutDashboard, UsersRound, BookOpen, CalendarDays, ClipboardList, Cha
 const icons = { overview: LayoutDashboard, people: UsersRound, academics: BookOpen, calendar: CalendarDays,
   learning: ClipboardList, progress: ChartNoAxesCombined, notices: Megaphone, transport: Bus, fees: Wallet,
   settings: Settings, account: LockKeyhole, roles: ShieldCheck, student: GraduationCap, attendance: ClipboardCheck,
-  library: LibraryBig, exams: FileCheck2, assignments: NotebookPen, certificates: ScrollText };
+  library: LibraryBig, exams: FileCheck2, assignments: NotebookPen, reports: NotebookPen, certificates: ScrollText };
 
 export function WorkspaceIcon({ name = 'overview' }) {
   const Icon = icons[name] || ClipboardList;
   return <Icon size={19} strokeWidth={1.8} aria-hidden="true"/>;
 }
 
-export default function WorkspaceSidebar({ title, subtitle, onOverview, onLogout, children }) {
+export default function WorkspaceSidebar({ title, subtitle, monogram, onOverview, onLogout, children }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -31,8 +31,8 @@ export default function WorkspaceSidebar({ title, subtitle, onOverview, onLogout
   }}>
     <div className="workspace-sidebar-top">
       <button className="school-brand" onClick={() => { onOverview(); setOpen(false); }}>
-        <span className="workspace-brand-icon"><SchoolMark /></span>
-        <span className="workspace-brand-copy"><strong>{title}</strong><span>{subtitle}</span></span>
+        <span className="workspace-brand-icon"><SchoolMark monogram={monogram}/></span>
+        <span className="workspace-brand-copy"><strong title={title}>{title}</strong><span>{subtitle}</span></span>
       </button>
       <AppearanceButton/>
       <button className="workspace-menu-toggle" ref={menuToggle} aria-controls={menuId} aria-expanded={open} aria-label={open ? 'Close workspace menu' : 'Open workspace menu'} onClick={() => setOpen(previous => !previous)}>{open ? 'Close' : 'Menu'}</button>

@@ -5,6 +5,7 @@ require('dotenv').config();
 
 const User = require('./models/User');
 const School = require('./models/School');
+const SchoolEvent = require('./models/SchoolEvent');
 const { AcademicYear, SchoolClass, SchoolSection, SchoolSubject, StudentEnrollment } = require('./models/Academic');
 const { Attendance, ParentStudent, Timetable } = require('./models/Operations');
 const { Homework, StudyMaterial, LibraryBook } = require('./models/SchoolModules');
@@ -20,13 +21,13 @@ async function seedAccount(email, password, fields) {
     $set: { ...fields, password: await bcrypt.hash(password, 12), isActive: true, emailVerificationRequired: false },
     $inc: { authVersion: 1 },
     $unset: { passwordResetHash: '', passwordResetExpiresAt: '', passwordResetRequestedAt: '' }
-  }, { upsert: true, new: true, setDefaultsOnInsert: true });
+  }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
 }
 
 function seedRecord(model, filter, fields, now) {
   return model.findOneAndUpdate(filter, {
     $setOnInsert: { ...fields, createdAt: now, updatedAt: now }
-  }, { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true, timestamps: false });
+  }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true, timestamps: false });
 }
 
 async function seedSchoolwork(school, grade, section, subject, admin, teacher, student, now) {
@@ -59,6 +60,11 @@ async function seedSchoolwork(school, grade, section, subject, admin, teacher, s
       ...lesson, title: 'Solving linear equations',
       description: 'Keep an equation balanced by applying the same operation to each side. To check your solution, substitute it back into the original equation.',
       status: 'active'
+    }, now),
+    seedRecord(SchoolEvent, { _id: recordId('family-meeting', grade.academicYearId) }, {
+      schoolId, createdBy:admin._id, title:'Family open house', kind:'Meeting',
+      date:schoolToday(school, new Date(now.getTime() + 3 * 86400000)), location:'School auditorium',
+      details:'Meet your class teachers and visit the student project gallery.'
     }, now),
     seedRecord(Announcement, { _id: recordId('welcome-notice') }, {
       schoolId, authorId: admin._id, title: 'Welcome to the school workspace',
@@ -116,24 +122,24 @@ async function seed() {
   const year = await AcademicYear.findOneAndUpdate(
     { schoolId: school._id, name: yearName },
     { name: yearName, startDate: new Date(`${startYear}-04-01`), endDate: new Date(`${startYear + 1}-03-31`), isCurrent: true },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
   await AcademicYear.updateMany({ schoolId: school._id, _id: { $ne: year._id }, isCurrent: true }, { $set: { isCurrent: false } });
 
   const grade = await SchoolClass.findOneAndUpdate(
     { schoolId: school._id, academicYearId: year._id, name: 'Class 10' },
     { schoolId: school._id, academicYearId: year._id, name: 'Class 10', capacity: 40 },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
   const section = await SchoolSection.findOneAndUpdate(
     { schoolId: school._id, classId: grade._id, name: 'A' },
     { schoolId: school._id, classId: grade._id, name: 'A', capacity: 40 },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
   const subject = await SchoolSubject.findOneAndUpdate(
     { schoolId: school._id, name: 'Mathematics' },
     { $setOnInsert: { code: 'MATH' }, $addToSet: { classIds: grade._id } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 
   const schoolId = school._id;
@@ -145,7 +151,7 @@ async function seed() {
   await ParentStudent.findOneAndUpdate(
     { schoolId: school._id, parentId: parent._id, studentId: student._id },
     { schoolId: school._id, parentId: parent._id, studentId: student._id, relationship: 'Parent', verified: true },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
   await StudentEnrollment.updateMany(
     { schoolId: school._id, studentId: student._id, academicYearId: { $ne: year._id }, status: 'active' },
@@ -154,12 +160,12 @@ async function seed() {
   await StudentEnrollment.findOneAndUpdate(
     { schoolId: school._id, studentId: student._id, academicYearId: year._id },
     { schoolId: school._id, studentId: student._id, classId: grade._id, sectionId: section._id, academicYearId: year._id, rollNumber: '10A-001', status: 'active' },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
   await TeacherAssignment.findOneAndUpdate(
     { schoolId: school._id, teacherId: teacher._id, classId: grade._id, subjectId: subject._id },
     { $set: { status: 'active' } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
   await School.updateOne({ _id: schoolId }, { $set: { adminId: admin._id, currentAcademicYearId: year._id, timeZone: school.timeZone } });
   await seedSchoolwork(school, grade, section, subject, admin, teacher, student, now);

@@ -21,7 +21,7 @@ router.get('/schools', auth, requireRoles('superadmin'), async (req, res) => {
 router.patch('/schools/:id/status', auth, requireRoles('superadmin'), async (req, res) => {
   const status = req.body.status;
   if (!['active', 'inactive'].includes(status)) return res.status(400).json({ success: false, message: 'Invalid status' });
-  const school = await School.findByIdAndUpdate(req.params.id, { status }, { new: true });
+  const school = await School.findByIdAndUpdate(req.params.id, { status }, { returnDocument: 'after' });
   if (!school) return res.status(404).json({ success: false, message: 'School not found' });
   res.json({ success: true, school });
 });

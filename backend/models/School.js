@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const schoolSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   code: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
+  palette: { type: String, enum: ['plum', 'forest', 'navy', 'clay'], default: 'plum' },
+  monogram: { type: String, default: '', trim: true, uppercase: true, match: /^[A-Z0-9]{0,4}$/ },
   schoolType: { type: String, default: '' },
   boardAffiliation: { type: String, default: '' },
   registrationNumber: { type: String, default: '' },

@@ -113,7 +113,7 @@ router.patch('/books/:id', requireAccess('library'), async (req, res) => {
     _id: previous._id, schoolId, __v: previous.__v === undefined ? { $exists: false } : req.body.revision,
     $expr: { $lte: [{ $size: { $ifNull: ['$activeLoans', []] } }, data.status === 'archived' ? 0 : data.quantity] }
   }, { $set: { ...data, schemaVersion: 2, ...(raw.schemaVersion !== 2 ? { activeLoans: [], pendingEvents: [] } : {}) },
-    $inc: { __v: 1 } }, { new: true, runValidators: true });
+    $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Book changed, is still on loan or quantity is below the outstanding loan count');
   await metadataAudit(req, 'update', record, publicBook(raw));
   res.json({ success: true, record: publicBook(record.toObject()) });
@@ -153,7 +153,7 @@ router.post('/books/:id/issue', requireAccess('library'), async (req, res) => {
     _id: req.params.id, schoolId, schemaVersion: 2, status: 'active', 'activeLoans.userId': { $ne: borrower._id },
     $expr: { $and: [{ $lt: [{ $size: '$activeLoans' }, '$quantity'] }, { $lt: [{ $size: '$pendingEvents' }, 100] }] }
   }, { $push: { activeLoans: loan, pendingEvents: { action: 'issue', loan, actorId: req.currentUser._id, ipAddress: req.ip } },
-    $inc: { __v: 1 } }, { new: true, runValidators: true });
+    $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'No available copy, borrower already holds this title, or the title needs review/reloading');
   await syncBook(record._id, schoolId);
   res.status(201).json({ success: true, loanId: loan._id });
@@ -173,7 +173,7 @@ router.post('/books/:id/loans/:loanId/return', requireAccess('library'), async (
     _id: book._id, schoolId, 'activeLoans._id': loan._id, $expr: { $lt: [{ $size: '$pendingEvents' }, 100] }
   }, { $pull: { activeLoans: { _id: loan._id } }, $push: { pendingEvents: {
     action: 'return', loan: loan.toObject(), actorId: req.currentUser._id, returnedAt, returnedOn, fineMinor, ipAddress: req.ip
-  } }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+  } }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'This loan changed or has already been returned. Reload circulation');
   await syncBook(book._id, schoolId);
   res.json({ success: true, fineMinor, currency: loan.currency });

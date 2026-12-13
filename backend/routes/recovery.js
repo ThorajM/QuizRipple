@@ -27,7 +27,7 @@ router.post('/forgot-password', async (req, res) => {
     email, isActive: { $ne: false },
     $or: [{ passwordResetRequestedAt: null }, { passwordResetRequestedAt: { $lte: new Date(now.getTime() - 60000) } }]
   }, { $set: { passwordResetHash: hash(token), passwordResetExpiresAt: new Date(now.getTime() + 3600000), passwordResetRequestedAt: now } },
-  { new: true, runValidators: true });
+  { returnDocument: 'after', runValidators: true });
   if (!user) return res.json({ success: true, message: genericMessage });
   try {
     const link = new URL(`/reset-password/${token}`, applicationOrigin()).href;
@@ -45,10 +45,10 @@ router.post('/forgot-password', async (req, res) => {
   res.json({ success: true, message: genericMessage });
 });
 
-router.post('/reset-password/:token', async (req, res) => {
-  const { token } = req.params;
+router.post(['/reset-password', '/reset-password/:token'], async (req, res) => {
+  const token = req.params.token ?? req.body?.token;
   const password = req.body?.newPassword;
-  if (!/^[a-f0-9]{64}$/.test(token)) fail(400, 'Invalid or expired reset link');
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) fail(400, 'Invalid or expired reset link');
   if (typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password) > 72) {
     fail(400, 'Password must contain at least 6 characters and at most 72 UTF-8 bytes');
   }
@@ -58,9 +58,12 @@ router.post('/reset-password/:token', async (req, res) => {
   const user = await User.findOneAndUpdate({ ...filter, passwordResetExpiresAt: { $gt: new Date() } }, {
     $set: { password: passwordHash }, $inc: { authVersion: 1 },
     $unset: { passwordResetHash: '', passwordResetExpiresAt: '' }
-  }, { new: true, runValidators: true });
+  }, { returnDocument: 'after', runValidators: true });
   if (!user) fail(400, 'Invalid, expired or already used reset link');
-  res.json({ success: true, message: 'Password reset successful. Sign in with your new password; previous sessions are signed out.' });
+  const verificationRequired = Boolean(user.emailVerificationRequired && !user.emailVerifiedAt);
+  res.json({ success: true, verificationRequired, message: verificationRequired
+    ? 'Password saved. Verify your email with your new password to finish setup.'
+    : 'Password reset successful. Sign in with your new password. Previous sessions are signed out.' });
 });
 
 router.use(schoolError);

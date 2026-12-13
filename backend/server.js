@@ -12,22 +12,16 @@ const app = express();
 let databaseReady = false;
 let stopExamFinalizer;
 
-// Enhanced CORS configuration for Vercel + Render
-const allowedOrigins = [
-  process.env.CLIENT_ORIGIN,
-  'https://quiz-ripple.vercel.app',
-  'https://quiz-ripple-git-main-thoraj-ms-projects.vercel.app',
-  'https://quiz-ripple-ec9772emk-thoraj-ms-projects.vercel.app/',
-  'http://localhost:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:3001',
-  // The React development proxy rewrites Origin to its upstream URL.
-  ...(process.env.NODE_ENV === 'production' ? [] : ['http://127.0.0.1:5000'])
-];
+app.disable('x-powered-by');
+const production = process.env.NODE_ENV === 'production';
+const validOrigins = [require('./services/emailVerification').applicationOrigin()];
+if (!production) validOrigins.push('http://localhost:3000', 'http://localhost:3001',
+  'http://127.0.0.1:3000', 'http://127.0.0.1:3001', 'http://127.0.0.1:5000');
 
-// Remove any undefined origins
-const validOrigins = [...new Set(allowedOrigins.filter(Boolean).map(origin => origin.trim().replace(/\/$/, '')))];
+app.use('/api', (req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  next();
+});
 
 app.use(cors({
   origin: function (origin, callback) {
@@ -44,22 +38,6 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   optionsSuccessStatus: 200
 }));
-
-// Additional CORS headers for complex requests
-app.use((req, res, next) => {
-  if (req.headers.origin && validOrigins.includes(req.headers.origin)) {
-    res.header('Access-Control-Allow-Origin', req.headers.origin);
-  }
-  res.header('Access-Control-Allow-Credentials', 'true');
-  res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS,PATCH');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-  
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  
-  next();
-});
 
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
@@ -85,7 +63,7 @@ app.use('/data', express.static(path.join(__dirname, 'data'), {
 // CORRECTED MongoDB connection
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
+    await mongoose.connect(process.env.MONGO_URI, {
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
       maxPoolSize: 10,
@@ -102,9 +80,9 @@ const connectDB = async () => {
     databaseReady = true;
     stopExamFinalizer = require('./services/examService').startExamFinalizer();
     
-    console.log('✅ MongoDB connected:', conn.connection.host);
+    console.log('MongoDB connected: ready');
   } catch (error) {
-    console.error('❌ MongoDB connection error:', error);
+    console.error('MongoDB startup failed:', error.code || error.name);
     process.exit(1);
   }
 };
@@ -114,7 +92,7 @@ connectDB();
 
 // Handle MongoDB connection events
 mongoose.connection.on('error', (err) => {
-  console.error('MongoDB connection error:', err);
+  console.error('MongoDB connection error:', err.code || err.name);
 });
 
 mongoose.connection.on('disconnected', () => {
@@ -168,8 +146,7 @@ app.get('/api/health', (req, res) => {
     message: 'Server is running',
     timestamp: new Date().toISOString(),
     mongodb: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
-    environment: process.env.NODE_ENV || 'development',
-    cors_origins: validOrigins
+    environment: process.env.NODE_ENV || 'development'
   });
 });
 
@@ -193,13 +170,13 @@ app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
     res.status(404).json({ 
       error: 'API route not found',
-      path: req.path,
+      path: redactedAuthPath(req.path),
       method: req.method 
     });
   } else {
     res.status(404).json({ 
       error: 'Page not found',
-      path: req.path 
+      path: redactedAuthPath(req.path)
     });
   }
 });
@@ -207,8 +184,7 @@ app.use((req, res) => {
 // Enhanced error handler
 app.use((err, req, res, next) => {
   console.error('Error occurred:', {
-    message: err.message,
-    stack: err.stack,
+    type: err.name,
     url: redactedAuthPath(req.path),
     method: req.method,
     timestamp: new Date().toISOString()
@@ -222,17 +198,21 @@ app.use((err, req, res, next) => {
     });
   }
 
+  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+    return res.status(err.status).json({ message: err.status === 413 ? 'Request too large' : 'Invalid request body' });
+  }
+
   if (err.name === 'ValidationError') {
     return res.status(400).json({
       error: 'Validation error',
-      details: err.errors
+      message: "Check the submitted fields"
     });
   }
 
   if (err.name === 'CastError') {
     return res.status(400).json({
       error: 'Invalid ID format',
-      message: err.message
+      message: 'Invalid ID format'
     });
   }
 

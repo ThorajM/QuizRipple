@@ -209,6 +209,10 @@ router.post('/join', async (req, res) => {
 
 router.use(auth, requireRoles('admin', 'teacher', 'student', 'parent'));
 
+const calendar = require('./schoolCalendar');
+router.use('/calendar', calendar.router);
+router.use('/report-card', require('./reportCards'));
+
 router.get('/me', async (req, res) => {
   const user = req.currentUser;
   const school = { ...req.currentSchool };
@@ -220,7 +224,7 @@ router.get('/me', async (req, res) => {
 });
 
 router.patch('/profile', requireRoles('admin'), async (req, res) => {
-  const allowed = ['name', 'address', 'board', 'schoolEmail', 'phone', 'principalName', 'website', 'timeZone'];
+  const allowed = ['name', 'address', 'board', 'schoolEmail', 'phone', 'principalName', 'website', 'timeZone', 'palette', 'monogram'];
   if (!req.body || Object.keys(req.body).some(key => !allowed.includes(key)) ||
       Object.values(req.body).some(value => typeof value !== 'string') ||
       (req.body.name !== undefined && !requiredText(req.body.name))) {
@@ -229,7 +233,7 @@ router.patch('/profile', requireRoles('admin'), async (req, res) => {
   const school = await School.findOneAndUpdate(
     { _id: req.currentUser.schoolId },
     { $set: req.body },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   res.json({ success: true, school });
 });
@@ -240,14 +244,15 @@ router.get('/overview', auth, async (req, res) => {
   const announcementFilter = { schoolId, archivedAt: null };
   if (!can(user, 'notices')) announcementFilter.audience = { $in: ['all', `${user.role}s`] };
   const assignmentFilter = user.role === 'student' ? await studentAssignments(user) : await managedAssignments(req);
-  const [teachers, students, quizzes, assignments, announcements] = await Promise.all([
+  const [teachers, students, quizzes, assignments, announcements, upcoming] = await Promise.all([
     User.countDocuments({ schoolId, role: 'teacher' }),
     User.countDocuments({ schoolId, role: 'student' }),
     user.role === 'student' || user.role === 'parent' ? 0 : SchoolQuiz.countDocuments(staffFilter(req)),
     user.role === 'parent' ? 0 : Assignment.countDocuments(assignmentFilter),
-    Announcement.find(announcementFilter).sort({ createdAt: -1 }).limit(10).lean()
+    Announcement.find(announcementFilter).sort({ createdAt: -1 }).limit(10).lean(),
+    calendar.upcoming(req.currentSchool)
   ]);
-  res.json({ success: true, role: user.role, schoolId, counts: { teachers, students, quizzes, assignments }, announcements });
+  res.json({ success: true, role: user.role, schoolId, counts: { teachers, students, quizzes, assignments }, announcements, upcoming });
 });
 
 router.get('/people', auth, requireRoles('admin'), async (req, res) => {
@@ -407,7 +412,7 @@ router.put('/quizzes/:id/publish', auth, requireRoles('admin', 'teacher'), async
   const quiz = await SchoolQuiz.findOneAndUpdate(
     { _id: req.params.id, ...staffFilter(req) },
     { status: 'published' },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!quiz) return res.status(404).json({ success: false, message: 'Quiz not found' });
   res.json({ success: true, quiz });
@@ -485,7 +490,7 @@ router.post('/assignments/:id/start', requireRoles('student'), async (req, res) 
   try {
     attempt = await QuizAttempt.findOneAndUpdate(filter, {
       $setOnInsert: { ...filter, schoolId: req.currentUser.schoolId, startedAt: now, expiresAt }
-    }, { upsert: true, new: true, runValidators: true });
+    }, { upsert: true, returnDocument: 'after', runValidators: true });
   } catch (error) {
     if (error.code !== 11000) throw error;
     attempt = await QuizAttempt.findOne(filter);
@@ -530,7 +535,7 @@ router.patch('/assignments/:id/answers', requireRoles('student'), async (req, re
   const attempt = await QuizAttempt.findOneAndUpdate({
     ...filter, expiresAt: { $gt: now },
     ...(req.body.revision === 0 ? { $or: [{ draftRevision: 0 }, { draftRevision: { $exists: false } }] } : { draftRevision: req.body.revision })
-  }, { $set: { draftAnswers: answers, draftSavedAt: now }, $inc: { draftRevision: 1 } }, { new: true, runValidators: true });
+  }, { $set: { draftAnswers: answers, draftSavedAt: now }, $inc: { draftRevision: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!attempt) {
     const current = await QuizAttempt.findOne(filter);
     if (!current) fail(403, 'Start this test before saving answers');

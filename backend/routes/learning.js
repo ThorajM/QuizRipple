@@ -132,7 +132,7 @@ for (const [key, Model] of [['homework', Homework], ['materials', StudyMaterial]
     const data = await validate(req, key, record);
     const saved = await Model.findOneAndUpdate({ _id: record._id, schoolId: req.currentUser.schoolId, __v: record.__v }, {
       $set: data, $inc: { __v: 1 }
-    }, { new: true, runValidators: true });
+    }, { returnDocument: 'after', runValidators: true });
     if (!saved) fail(409, 'This record changed. Reload before editing again');
     await audit(req, 'update', key, saved, before);
     res.json({ success: true, record: saved });
@@ -164,7 +164,7 @@ router.post('/homework/:id/submit', requireRoles('student'), async (req, res) =>
   if (previous) {
     if (previous.status !== 'resubmission') fail(409, 'Already submitted. A teacher must request resubmission before you can replace this response');
     submission = await HomeworkSubmission.findOneAndUpdate({ ...filter, status: 'resubmission', __v: previous.__v },
-      { $set: data, $inc: { __v: 1 } }, { new: true, runValidators: true });
+      { $set: data, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
     if (!submission) fail(409, 'Your submission changed. Reload before submitting again');
   } else submission = await HomeworkSubmission.create({ ...filter, ...data });
   await audit(req, 'submit', 'homework-submissions', submission, previous?.toObject() || null);
@@ -197,7 +197,7 @@ router.patch('/homework/:id/submissions/:submissionId', staff, async (req, res) 
   const saved = await HomeworkSubmission.findOneAndUpdate({
     _id: submission._id, schoolId: req.currentUser.schoolId, __v: revision
   }, { $set: { status, marks: status === 'evaluated' ? marks : null, feedback, evaluatedBy: req.user.id, evaluatedAt: new Date() },
-    $inc: { __v: 1 } }, { new: true, runValidators: true });
+    $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!saved) fail(409, 'This submission changed. Reload before evaluating again');
   await audit(req, 'evaluate', 'homework-submissions', saved, submission.toObject());
   res.json({ success: true, submission: saved });

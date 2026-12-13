@@ -167,7 +167,7 @@ router.put('/', auth, async (req, res) => {
           updatedAt: new Date()
         }
       },
-      { new: true, runValidators: true, lean: true }
+      { returnDocument: 'after', runValidators: true, lean: true }
     );
 
     delete updatedUser.password;
@@ -239,7 +239,7 @@ router.put('/password', auth, async (req, res) => {
       },
       $inc: { authVersion: 1 },
       $unset: { passwordResetHash: '', passwordResetExpiresAt: '' }
-    }, { new: true, runValidators: true });
+    }, { returnDocument: 'after', runValidators: true });
     if (!updated) return res.status(409).json({ message: 'Password changed in another session. Sign in again.' });
 
     res.json({ message: 'Password updated successfully; other sessions are signed out', token: signToken(updated) });
@@ -268,7 +268,7 @@ router.put('/preferences', auth, async (req, res) => {
     const updatedUser = await User.findByIdAndUpdate(
       req.user.id,
       { $set: { ...updateData, updatedAt: new Date() } },
-      { new: true, lean: true }
+      { returnDocument: 'after', lean: true }
     ).select('-password');
 
     res.json({

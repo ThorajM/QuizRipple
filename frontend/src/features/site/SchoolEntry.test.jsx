@@ -47,3 +47,16 @@ test('incomplete login responses never create a broken session or navigate', asy
   expect(localStorage.getItem('authToken')).toBeNull();
   expect(mockNavigate).not.toHaveBeenCalled();
 });
+
+test.each([[401, 'local demo'], [404, 'local demo'], [503, 'temporarily unavailable'], [200, 'API address']])(
+  'sign-in explains a failed service response (%s) without storing a session', async (status, message) => {
+    global.fetch.mockResolvedValueOnce({ ok: status === 200, status, json: async () => {
+      if (status === 200) throw new SyntaxError('HTML');
+      return {};
+    } });
+    render(<SignIn />);
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(localStorage.getItem('authToken')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });

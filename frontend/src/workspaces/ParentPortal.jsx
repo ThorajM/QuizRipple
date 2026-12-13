@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import SchoolCalendar from '../features/calendar/SchoolCalendar';
+import ReportCard from '../features/reports/ReportCard';
 import WorkspaceTable from '../shared/WorkspaceTable';
 import AttendanceWorkspace from '../features/academics/AttendanceWorkspace';
 import LearningWorkspace from '../features/academics/LearningWorkspace';
@@ -15,21 +17,23 @@ import useWorkspaceLocation from './useWorkspaceLocation';
 import { schoolRequest } from '../shared/schoolApi';
 
 const childViews = [
+  ['reports', 'Report card', 'reports'],
   ['progress', 'Assessment progress', 'progress'], ['attendance', 'Attendance', 'calendar'],
   ['learning', 'Homework and materials', 'academics'], ['timetable', 'Timetable', 'calendar'],
   ['library', 'Library borrowing', 'academics'], ['transport', 'Transport', 'transport'],
   ['certificates', 'Certificates', 'learning'], ['fees', 'School fees', 'fees'],
   ['examinations', 'Published examination results', 'learning']
 ];
-const views = ['overview', 'notices', 'account', ...childViews.map(([id]) => id)];
+const views = ['overview', 'notices', 'calendar', 'account', ...childViews.map(([id]) => id)];
 const workspaces = {
-  attendance: AttendanceWorkspace, learning: LearningWorkspace, timetable: TimetableWorkspace,
+  reports: ReportCard, attendance: AttendanceWorkspace, learning: LearningWorkspace, timetable: TimetableWorkspace,
   library: LibraryWorkspace, transport: TransportWorkspace, certificates: CertificatesWorkspace,
   fees: FinanceWorkspace, examinations: ExamsWorkspace
 };
 
 export default function ParentPortal({ onLogout }) {
   const { view, setView, params, invalidView } = useWorkspaceLocation(views);
+  const [school, setSchool] = useState({});
   const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [linksError, setLinksError] = useState('');
@@ -46,7 +50,7 @@ export default function ParentPortal({ onLogout }) {
     setLoading(true); setLinksError(''); setLinks([]);
     schoolRequest('/api/modules/parent-children').then(data => {
       if (!Array.isArray(data.children)) throw new Error('Unable to read verified child links. Please retry.');
-      if (active) setLinks(data.children);
+      if (active) { setSchool(data.school || {}); setLinks(data.children); }
     }).catch(error => { if (active) setLinksError(error.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -65,17 +69,18 @@ export default function ParentPortal({ onLogout }) {
   const open = (next, child = null) => setView(next, { child: child?._id || null });
   const savedProgress = progress?.childId === childId ? progress : null;
   const title = view === 'overview' ? 'My Children' : view === 'notices' ? 'School notices'
-    : view === 'account' ? 'Account security' : childViews.find(([id]) => id === view)?.[1];
+    : view === 'calendar' ? 'School calendar' : view === 'account' ? 'Account security' : childViews.find(([id]) => id === view)?.[1];
 
-  return <main className="school-portal">
-    <WorkspaceSidebar title="SchoolSphere" subtitle="Family workspace" onOverview={() => open('overview')} onLogout={onLogout}>
+  return <main className="school-portal" data-palette={school.palette || 'plum'}>
+    <WorkspaceSidebar title={school.monogram ? school.name : "SchoolSphere"} monogram={school.monogram} subtitle="Family workspace" onOverview={() => open('overview')} onLogout={onLogout}>
       <div className="workspace-nav-group"><p>YOUR FAMILY</p>{[
-        ['overview', 'My children', 'people'], ['notices', 'School notices', 'notices'], ['account', 'Account security', 'account']
+        ['overview', 'My children', 'people'], ['calendar', 'School calendar', 'calendar'], ['notices', 'School notices', 'notices'], ['account', 'Account security', 'account']
       ].map(([id, label, icon]) => <button key={id} className={(id === 'overview' ? childView || view === id : view === id) ? 'active' : ''} aria-current={view === id ? 'page' : undefined} onClick={() => open(id)}><WorkspaceIcon name={icon} /><span>{label}</span></button>)}</div>
     </WorkspaceSidebar>
     <section className="school-content">
       <header className="school-header"><div><p>SCHOOLSPHERE / PARENT WORKSPACE</p><h1>{title}</h1><p className="workspace-description">A closer connection to your child's school day.</p></div></header>
       {invalidView && <p role="alert" className="school-message error">That section is not available. Choose a section from your workspace menu.</p>}
+      {view === 'calendar' && !loading && <SchoolCalendar role="parent" school={school}/>}
       {view === 'account' && <SchoolAccount />}
       {view === 'notices' && <NoticesWorkspace role="parent" />}
       {(view === 'overview' || childView) && <>
@@ -96,7 +101,7 @@ export default function ParentPortal({ onLogout }) {
             <label>Viewing child<select value={childId} onChange={event => open(view, links.find(child => child._id === event.target.value))}>{links.map(child => <option key={child._id} value={child._id}>{child.name}</option>)}</select></label>
             <label>School information<select value={view} onChange={event => open(event.target.value, selectedChild)}>{childViews.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
           </section>
-          {ChildWorkspace && <ChildWorkspace key={childId} role="parent" students={[selectedChild]} initialStudentId={childId} />}
+          {ChildWorkspace && <ChildWorkspace school={school} key={childId} role="parent" students={[selectedChild]} initialStudentId={childId} />}
           {view === 'progress' && <section className="school-panel"><h2>{selectedChild.name}: assessment progress</h2>
             {!savedProgress ? <p role="status">Loading saved results...</p> : savedProgress.error ? <><p role="alert" className="school-message error">{savedProgress.error}</p><button onClick={() => setRetryProgress(value => value + 1)}>Retry saved results</button></> : savedProgress.submissions.length
               ? <WorkspaceTable label="Assessment progress"><thead><tr><th>Test</th><th>Subject</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>{savedProgress.submissions.map(item =>

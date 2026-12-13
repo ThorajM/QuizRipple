@@ -1,0 +1,139 @@
+/* Shared optical surfaces. Keep printed receipts, reports and certificates opaque. */
+@media screen {
+  :root {
+    --glint:#ffffffed;
+    --frost:#ffffff9c;
+    --shade:#36206a14;
+    --light-blue:#97dbff63;
+    --peach:#ffcfb77d;
+    --iris:#c7b7ffad;
+  }
+  :root[data-theme=dark] {
+    --glint:#ffffff30;
+    --frost:#302d449c;
+    --shade:#05021852;
+    --light-blue:#3464915e;
+    --peach:#8e574b57;
+    --iris:#6b4da975;
+  }
+  .ss-site,.ss-auth,.ss-recovery,.ss-enrollment.school-onboarding,.profile-page {
+    background:
+      radial-gradient(ellipse 44% 530px at 93% 1%,var(--light-blue),transparent),
+      radial-gradient(ellipse 41% 410px at 76% 410px,var(--iris),transparent),
+      radial-gradient(ellipse 33% 360px at 51% 620px,var(--peach),transparent),
+      linear-gradient(119deg,var(--wash),var(--paper) 41%,var(--tint)) 0 0/100% 1000px no-repeat,
+      var(--wash);
+  }
+  .ss-site .ss-header,.ss-auth .ss-auth-form-wrap,.ss-recovery .ss-recovery-form-wrap,
+  .ss-enrollment .school-card,.public-page .verify-panel,.policy-page .reading-actions {
+    background:linear-gradient(124deg,var(--frost),transparent 53%),color-mix(in srgb,var(--paper) 52%,transparent);
+    box-shadow:inset 0 1px 0 var(--glint),0 2px 3px var(--shade),0 20px 52px -12px var(--shade);
+    border:1px solid var(--glint);
+    backdrop-filter:blur(21px) saturate(130%);
+    -webkit-backdrop-filter:blur(21px) saturate(130%);
+  }
+  .ss-site .ss-header { margin-top:20px; padding:11px 16px 11px 24px; border-radius:28px; min-height:72px }
+  .ss-site .ss-hero { padding-block:clamp(30px,3.5vw,60px) }
+  .campus-globe { display:block; width:100%; overflow:visible; filter:drop-shadow(0 16px 21px var(--shade)) }
+  .ss-hero .campus-globe { width:min(100%,590px); margin:auto }
+  .ss-hero .ss-secondary,.ss-site .site-controls .appearance {
+    background:linear-gradient(160deg,var(--glint),transparent 67%),var(--frost);
+    border:1px solid var(--glint);
+    box-shadow:0 3px 8px var(--shade);
+  }
+  .ss-hero .ss-secondary { padding-inline:18px }
+  .ss-hero-actions .ss-button { border-radius:18px }
+  .ss-site .ss-features {
+    background:radial-gradient(ellipse at 6% 118%,#593882,transparent 53%),
+      radial-gradient(ellipse at 98% -45%,#495887,transparent 51%),#231c39;
+    box-shadow:inset 0 2px #ffffff54;
+  }
+  .ss-feature-grid svg {
+    box-sizing:content-box; padding:9px; border-radius:13px; width:22px; height:22px;
+    background:linear-gradient(140deg,#ffffff2e,#fff1);
+    box-shadow:inset 0 1px 1px #fff6,0 4px 12px #10082226;
+  }
+  .ss-community { background:radial-gradient(ellipse at 90% 45%,var(--iris),transparent 47%) }
+  .ss-auth .ss-auth-story,.ss-recovery .ss-recovery-story,.ss-auth .ss-auth-main,.ss-recovery .ss-recovery-main { background:transparent }
+  .ss-auth .ss-auth-story,.ss-recovery .ss-recovery-story {
+    background:radial-gradient(ellipse at 40% 80%,var(--iris),transparent 65%);
+  }
+  .ss-auth .ss-auth-form-wrap,.ss-recovery .ss-recovery-form-wrap {
+    max-width:482px; border-radius:30px; padding:clamp(23px,3vw,42px);
+  }
+  .ss-auth .ss-auth-main,.ss-recovery .ss-recovery-main { gap:20px }
+  .ss-auth .ss-auth-session-note { font-size:12px; line-height:1.6; margin-bottom:18px }
+  .ss-auth .ss-auth-help { margin-top:18px }
+  .ss-auth .ss-auth-description { margin-bottom:20px }
+  .ss-auth .ss-auth-join { padding-top:18px }
+  .ss-auth .ss-auth-form input,.ss-recovery-form input,.ss-enrollment .school-form input,.school-form :is(input,textarea,select) {
+    background-color:color-mix(in srgb,var(--paper) 84%,transparent);
+    box-shadow:inset 0 2px 4px var(--shade),0 1px var(--glint);
+  }
+
+  /* Use school-specific colours for the working areas. */
+  .school-portal {
+    --mist:color-mix(in srgb,var(--accent) 18%,transparent);
+    --film:color-mix(in srgb,var(--paper) 77%,transparent);
+    --line:color-mix(in srgb,var(--ink) 13%,transparent);
+    background:radial-gradient(ellipse 70% 540px at 88% 0,var(--mist),transparent),
+      radial-gradient(ellipse 56% 610px at 25% 590px,var(--mist),transparent),var(--canvas);
+  }
+  .school-portal .school-sidebar,.identity-preview {
+    background:radial-gradient(ellipse 115% 49% at 0 0,color-mix(in srgb,var(--accent) 61%,transparent),transparent),
+      linear-gradient(165deg,#ffffff0a,transparent 60%,#ffffff0f),var(--rail);
+    box-shadow:inset -1px 0 #ffffff20,5px 0 25px var(--shade);
+  }
+  .school-sidebar nav button.active {
+    background:linear-gradient(123deg,#fffa,#fff2 57%,#fff6),var(--highlight);
+    box-shadow:inset 0 1px #fffe,0 4px 8px #0002;
+  }
+  .school-portal .day-banner {
+    background:linear-gradient(121deg,var(--frost),transparent 42%,#ffffff21 43%,transparent 56%),
+      radial-gradient(ellipse 44% 160% at 94% 90%,var(--peach),transparent),
+      linear-gradient(110deg,var(--wash),color-mix(in srgb,var(--highlight) 43%,var(--paper)));
+    border-color:var(--glint); box-shadow:inset 0 1px var(--glint);
+  }
+  .school-content :is(.school-panel,.assignment-card,.school-stats article,.school-grid>section),.school-portal .day-stats {
+    background:linear-gradient(150deg,var(--frost),transparent 60%),var(--film);
+    border-color:var(--glint); box-shadow:inset 0 1px var(--glint),0 2px 3px var(--shade),0 10px 26px -10px var(--shade);
+  }
+  .school-content .day-stats button:not(:hover),.school-content .day-action:not(:hover),.school-agenda .agenda-item:not(:hover) { background:transparent }
+  .school-portal .workspace-tools :is(.tools-find,.workspace-avatar),.agenda-item time,.day-action>span:first-child {
+    box-shadow:inset 0 1px 2px var(--glint),0 2px 5px var(--shade);
+  }
+  .ss-site .ss-button.ss-button-dark,.ss-auth .ss-auth-form .ss-button,.ss-recovery .ss-recovery-form .ss-button,
+  .ss-enrollment.school-onboarding button.school-primary,.school-portal button.school-primary,.school-test button.school-primary {
+    background:linear-gradient(180deg,#fff3,transparent 47%,#1a063117 90%,#fff1),var(--action);
+    color:white; border:1px solid var(--hover);
+    box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 3px #1d053826,0 2px 3px var(--shade),0 7px 16px -6px color-mix(in srgb,var(--action) 58%,transparent);
+  }
+  .ss-site .ss-header .ss-button { background-color:#2c224a; border-color:#251a3a }
+  .ss-site .ss-button-dark:hover,.ss-auth .ss-button-dark:hover,.school-portal button.school-primary:hover:not(:disabled) { background-color:var(--hover) }
+}
+@media screen and (min-width:801px) {
+  .school-portal .workspace-tools { background:var(--film); border-color:var(--glint); box-shadow:0 2px 18px var(--shade) }
+}
+@media screen and (max-width:900px) {
+  .ss-site .ss-header { width:94%; min-height:62px; padding:8px 10px 8px 14px; margin-top:12px; border-radius:22px; gap:6px }
+  .ss-site .ss-hero { padding-block:40px 16px; gap:20px }
+  .ss-hero .campus-globe { width:min(90%,415px) }
+}
+@media screen and (max-width:700px) {
+  .ss-auth .ss-auth-story,.ss-recovery .ss-recovery-story { background:none; padding-bottom:0 }
+  .ss-auth .ss-auth-main,.ss-recovery .ss-recovery-main { padding:12px 4% 24px; gap:14px }
+  .ss-auth .ss-auth-form-wrap,.ss-recovery .ss-recovery-form-wrap { padding:24px 5%; border-radius:22px }
+  .ss-hero .ss-secondary { min-height:46px; padding-inline:11px }
+}
+@media screen and (max-width:425px) {
+  .ss-hero-actions .ss-button { width:min(100%,290px) }
+  .ss-header .ss-logo { gap:5px }
+  .ss-header .ss-logo>span:first-child { width:25px }
+  .ss-site .ss-header { padding-inline:8px }
+  .ss-site .site-controls button { width:32px; height:34px }
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root { --frost:var(--paper) }
+  .school-portal { --film:var(--paper) }
+  .ss-site .ss-header,.ss-auth .ss-auth-form-wrap,.ss-recovery .ss-recovery-form-wrap { background:var(--paper); backdrop-filter:none }
+}

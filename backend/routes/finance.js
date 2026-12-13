@@ -87,7 +87,7 @@ router.patch('/categories/:id', requireRoles('admin'), async (req, res) => {
   const data = categoryData(req.body, previous);
   revision(req.body, previous);
   const record = await FinanceCategory.findOneAndUpdate({ _id: previous._id, schoolId: req.currentUser.schoolId, __v: req.body.revision },
-    { $set: data, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { $set: data, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Category changed. Refresh before saving');
   await audit(req, 'update-category', 'fee-category', record._id, record.toObject(), previous.toObject());
   res.json({ success: true, record });
@@ -131,7 +131,7 @@ router.patch('/plans/:id', requireRoles('admin'), async (req, res) => {
   const previous = await schoolRecord(FeePlan, req.params.id, req.currentUser.schoolId);
   revision(req.body, previous);
   const record = await FeePlan.findOneAndUpdate({ _id: previous._id, schoolId: req.currentUser.schoolId, __v: req.body.revision },
-    { $set: await planData(req, previous), $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { $set: await planData(req, previous), $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Fee plan changed. Refresh before saving');
   await audit(req, 'update-plan', 'fee-plan', record._id, record.toObject(), previous.toObject());
   res.json({ success: true, record });
@@ -169,7 +169,7 @@ router.post('/invoices', requireRoles('admin'), async (req, res) => {
     className: text(grade.name, 'Class name', 240), yearName: text(year.name, 'Academic year name', 120),
     yearStart: year.startDate.toISOString().slice(0, 10), planName: previous.name
   };
-  const plan = await FeePlan.findOneAndUpdate({ _id: previous._id, schoolId, __v: req.body.planRevision, status: 'active' }, { $inc: { __v: 1 } }, { new: true });
+  const plan = await FeePlan.findOneAndUpdate({ _id: previous._id, schoolId, __v: req.body.planRevision, status: 'active' }, { $inc: { __v: 1 } }, { returnDocument: 'after' });
   if (!plan) fail(409, 'Fee plan changed. Refresh before issuing');
   const record = await FeeInvoice.create({
     schoolId, studentId: student._id, planId: plan._id, academicYearId: year._id, classId: grade._id,
@@ -236,7 +236,7 @@ const commit = async (req, previous, update) => {
   revision(req.body, previous);
   if (previous.state !== 'issued') fail(409, 'Voided invoices cannot receive further transactions');
   const record = await FeeInvoice.findOneAndUpdate({ _id: previous._id, schoolId: req.currentUser.schoolId, __v: req.body.revision, state: 'issued' },
-    { ...update, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { ...update, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Invoice changed. Refresh the ledger before trying again');
   return record;
 };

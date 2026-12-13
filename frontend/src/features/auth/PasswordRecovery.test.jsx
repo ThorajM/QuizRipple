@@ -4,9 +4,10 @@ import '@testing-library/jest-dom';
 import ForgotPassword from './ForgotPassword';
 import ResetPassword from './ResetPassword';
 
+let mockToken = 'a'.repeat(64);
 jest.mock('react-router-dom', () => ({
   useNavigate: () => jest.fn(),
-  useParams: () => ({ token: 'a'.repeat(64) }),
+  useParams: () => ({ token: mockToken }),
   Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>
 }), { virtual: true });
 
@@ -16,6 +17,8 @@ beforeEach(() => {
   global.fetch = jest.fn();
 });
 afterEach(() => {
+  mockToken = 'a'.repeat(64);
+  window.history.replaceState({}, '', '/');
   global.fetch = originalFetch;
   jest.useRealTimers();
 });
@@ -51,4 +54,21 @@ test('reset passwords reject the UTF-8 byte limit before sending and permit a co
   fireEvent.click(screen.getByRole('button', { name: 'Reset Password', exact: true }));
   expect(await screen.findByText('Password reset successful.')).toBeInTheDocument();
   expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test('private setup links submit the token in the body and direct new members to verification', async () => {
+  mockToken = undefined;
+  const token = 'd'.repeat(64);
+  window.history.replaceState({}, '', '/reset-password#' + token);
+  global.fetch.mockResolvedValue({ ok: true, json: async () => ({ verificationRequired: true, message: 'Verify your email' }) });
+  render(<ResetPassword />);
+  const newPassword = 'NewSchoolPassword123!';
+  fireEvent.change(screen.getByLabelText('New Password'), { target: { value: newPassword } });
+  fireEvent.change(screen.getByLabelText('Confirm New Password'), { target: { value: newPassword } });
+  fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+  expect(await screen.findByText('Verify your email')).toBeInTheDocument();
+  const [url, options] = global.fetch.mock.calls[0];
+  expect(url.endsWith('/api/auth/reset-password')).toBe(true);
+  expect(JSON.parse(options.body)).toEqual({ token, newPassword });
+  expect(screen.getByRole('button', { name: 'Reset Password' })).toBeDisabled();
 });

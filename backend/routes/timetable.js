@@ -101,7 +101,7 @@ router.patch('/:id', requireAccess('timetable'), async (req, res) => {
   const data = await validate(req, previous);
   const record = await Timetable.findOneAndUpdate({ _id: previous._id, schoolId: req.currentUser.schoolId,
     __v: previous.__v === undefined ? { $exists: false } : req.body.revision },
-    { $set: data, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    { $set: data, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Schedule changed. Reload before editing again');
   await audit(req, 'update', record, previous.toObject());
   res.json({ success: true, record });

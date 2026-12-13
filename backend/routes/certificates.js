@@ -79,7 +79,7 @@ router.patch('/templates/:id', requireRoles('admin'), async (req, res) => {
   checkRevision(req.body.revision, previous);
   const record = await CertificateTemplate.findOneAndUpdate({
     _id: previous._id, schoolId: req.currentUser.schoolId, __v: req.body.revision
-  }, { $set: data, $inc: { __v: 1 } }, { new: true, runValidators: true });
+  }, { $set: data, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
   if (!record) fail(409, 'Template changed. Refresh before saving');
   await audit(req, 'update-template', 'certificate-template', record, previous.toObject());
   res.json({ success: true, record });
@@ -113,7 +113,7 @@ router.post('/records', requireRoles('admin'), async (req, res) => {
   if (renderedBody.length > 20000) fail(400, 'Rendered certificate text exceeds 20000 characters; shorten the template');
   const template = await CertificateTemplate.findOneAndUpdate({
     _id: previous._id, schoolId, __v: templateRevision, status: 'active'
-  }, { $inc: { __v: 1 } }, { new: true });
+  }, { $inc: { __v: 1 } }, { returnDocument: 'after' });
   if (!template) fail(409, 'Template changed or was archived. Refresh before issuing');
   const record = await Certificate.create({
     schoolId, studentId: student._id, templateId: template._id, issuedBy: req.currentUser._id,
@@ -157,7 +157,7 @@ router.patch('/records/:id/revoke', requireRoles('admin'), async (req, res) => {
   if (typeof req.body.reason !== 'string' || !req.body.reason.trim() || req.body.reason.length > 500) fail(400, 'Provide a revocation reason of 1-500 characters');
   const record = await Certificate.findOneAndUpdate({
     _id: previous._id, schoolId: req.currentUser.schoolId, schemaVersion: 2, status: 'issued', __v: req.body.revision
-  }, { $set: { status: 'revoked', revokedAt: new Date(), revocationReason: req.body.reason.trim() }, $inc: { __v: 1 } }, { new: true });
+  }, { $set: { status: 'revoked', revokedAt: new Date(), revocationReason: req.body.reason.trim() }, $inc: { __v: 1 } }, { returnDocument: 'after' });
   if (!record) fail(409, 'Certificate changed or was already revoked');
   await audit(req, 'revoke', 'certificate', record, previous.toObject());
   res.json({ success: true, record: publicRecord(record.toObject()) });
